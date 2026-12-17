@@ -1,45 +1,40 @@
-# Switchyard · private entry kit
+# One Button · private entry draft
 
-**Working draft. Nothing here is a submission or authorization to share.** Keep this file, the competition research and repository history out of any clean distribution.
+**No submission, promotion or publication has been authorized.** Keep internal research, drafts and private history out of any public bundle.
 
-## Copy for the entry form
+## Proposed entry
 
-**Name:** Switchyard  
-**Category:** Renderer  
-**One line:** Render a streaming OpenUI answer as native Babylon.js GUI controls on a HUD and a 3D surface, sharing one state store.
+**Name:** One Button  
+**Track:** Renderer  
+**One line:** Stream OpenUI Lang into real, individually pickable 3D controls in Babylon.js.  
+**How to try:** `npm ci && npm run dev` with Node.js 22.12+ and a WebGL browser. No model key. See the [README](../README.md) for SDK installation, a three-line experiment, charts and the archived railway.
 
-**Install:** Download the source archive, extract it and open `switchyard/`. With Node.js 22.12 or later, run `npm ci && npm run dev`. Open the local URL in a WebGL-capable browser. No model key or backend needed.
+An ordinary claw cabinet can require [physical part swaps](https://www.sega.jp/arcade/detail/ufo-catcher-10/) to change its controls. Here you change the OpenUI program. The 3D keyboard and native GUI share one runtime and a narrow, local host. The game is the demonstration; the reusable renderer is the entry.
 
-**Working example:** In Railway, pick Ridge while the program is still arriving. Keep typing in Call sign as the forecast appears. Select On model and press Dispatch directly on the 3D station board. Return to HUD and inspect Source → Local tools & host events. There is one dispatch, not one per surface. The same SDK handles the contact form, revenue dashboard and pasted programs.
+## 45-second proof
 
-**Implementation:** An ESM/TypeScript package maps a host library of 26 OpenUI names to Babylon.js GUI controls. One official OpenUI runtime produces evaluated frames for two retained native control trees. Fixture replay is deterministic. Live text or UTF-8 bytes can also be consumed from an async iterable. The test suite includes a real loopback HTTP response held open until the first field has been edited.
+Run `npm run build`, then `npm run capture`, then `npm run film`. Playwright drives a controlled Chromium clock, ordinary pointer/keyboard events and an annotated cursor. The capture checks 16 intermediate results. Pauses include editorial frame holds, not FPS or latency measurements. The movie adds open captions below the app and an original synthesized score. A live model is neither needed nor implied. See `.test-results/one-frames/capture.json` for the actual timing and assertions. `REHEARSE=1 npm run capture` skips image output and cannot replace a full take.
 
-## One-minute film
+| Section | Evidence |
+| --- | --- |
+| Stream | Pause on an active Start. The local edit changes the physical key. Stop X cannot actuate before EOF. |
+| Play | Two locks, then a miss. Switch programs without resetting the machine. |
+| Inventory | Three choices from one query. Selecting Capy and lifting wins it; the fresh inventory removes the key. |
+| Counterfactual | Replace the whole source with a counter. Tap adds 1. A patch changes +1 to +7 under the same label and mesh. The result is 8. Removing the key leaves Space inert. |
+| Reuse | The buildathon's unrelated four-line sample on the 3D panel and HUD. Enter emits its local action. |
+| Return | Winnings survive until an explicit restock. |
 
-`Switchyard.mp4` is a 59-second 16:9 browser capture with an original synthesized score and open captions. It uses a fixed-step browser clock, real native inputs and a highlighted pointer. It demonstrates behavior, not rendering speed, live generation or a real railway service.
+The shipping proof uses a 1280×660 app viewport, 1280×720 final MP4, 15 captured frames per second, H.264 and AAC. Chromium, FFmpeg with drawtext/libx264/AAC, and local fonts are needed. Set `CHROMIUM_EXECUTABLE`, `SANS_FONT` and `MONO_FONT` to absolute paths if overriding the defaults. Rendering writes only into `.test-results/` and temporary local scratch. The previous demonstration remains reproducible with `npm run capture:switchyard` and `npm run film:switchyard`.
 
-| Time | On screen | What to check |
-| --- | --- | --- |
-| 00–07 | Select Ridge and keep the slider down while later fields appear. | The recorded early-switch checkpoint is 359/1,111 source units and no tool calls. This is not a time-to-first-control measurement. |
-| 07–13 | Type CDAR, move left three places, then insert E after the chart arrives. | The result is CEDAR. Focus and the insertion point survived. |
-| 13–17 | Orbit the moving miniature. | Only after completion does the first platform query run. |
-| 17–27 | Bring the pickable sign forward, switch to River, dispatch and return to HUD. | Both views agree on River, 71 km/h and CEDAR. One dispatch mutation, one follow-up host event. |
-| 27–32 | Open the source, state and event inspector. | Two reads correspond to two route values, not two surfaces. |
-| 32–42 | Load the unrelated form. Submit empty, then enter valid details and submit again. | Required fields block the first submission. The second stays in the local log. |
-| 42–51 | Paste a five-line light meter; press Add twice. | Both projections update from 40% to 60% without any renderer changes. |
-| 51–59 | Return to the railway and show the install command. | No key required. |
+## Suggested post, for review only
 
-To recreate the clip after building and installing a compatible Playwright Chromium, run `npm run capture` then `npm run film`. The scripts write under `.test-results/`, need local FFmpeg with drawtext, libx264 and AAC for the edit, and use no external images, samples or model calls. Supply `CHROMIUM_EXECUTABLE`, `SANS_FONT` and `MONO_FONT` paths if overriding the defaults. The export uses Manrope Bold and DejaVu Sans Mono. The recording pass checks 12 intermediate states. It is separate from browser tests.
+> I gave one claw machine two different control panels without rebuilding it. One Button turns @openuidev Lang into working Babylon.js keys. Edit what a button does, or delete it and try pressing Space. The demo runs locally without a model key.
 
-## Suggested X post
-
-> I switched a train to a different track before the UI finished streaming. Switchyard renders one @openuidev answer as native Babylon.js controls on a HUD and a 3D station board. Two views, one dispatch. Try it without an API key.
-
-Append the **approved, accessible build link** to the post before publishing. Avoid announcing a first-ever renderer or claiming full coverage of a separate React component library.
+Add only a reviewed, accessible build link. No first-ever or universal-spec claims.
 
 ## Before any public step
 
 1. Decide what source or package may be shared, on what terms and with whom. The original project is currently private and marked UNLICENSED. Preserve the upstream notices. Do not open the private repository or share its history by default.
-2. Use the verified source ZIP for a runnable demo and the SDK tarball only as an optional second artifact. The library tarball alone does not include the example. Confirm that judges can open the proposed build link and reproduce the instructions from a signed-out browser.
+2. Use a verified source bundle for a runnable demo and the SDK tarball only as an optional second artifact. The library tarball alone does not include the example. Confirm that judges can open the proposed build link and reproduce the instructions from a signed-out browser.
 3. Review the film, public destination, build link and final post together. Only after explicit approval, use the current [competition rules](https://www.burnthechat.com/rules/) to confirm allowed video hosts and required submission fields. The [campaign clock](https://www.burnthechat.com/api/campaign) showed Monday, 21 December 2026 at 16:59 JST / 07:59 UTC as the entry and edit cutoff when checked on 17 December.
 4. The separate social post must be live, tag the organizer and use the same build link. Check verification rather than treating the form save alone as acceptance. Changing the build URL may require a fresh post and review.

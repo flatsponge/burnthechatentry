@@ -1,6 +1,8 @@
 # Burn the Chat · Renderer field report
 
-**Decision: build a Babylon.js GUI renderer. Demonstrate it with Switchyard, a working miniature railway.** Let someone change the points before the answer finishes. The train should take the new route, both the desktop controls and the signal box in the scene should agree, and the host should receive one action, not two. Then load an unrelated form through the same renderer.
+**Revision: One Button now leads.** This report records the original field review, not a current leaderboard. The prior miniature made the generated controls hard to distinguish from its scenery. A new [physical deck](SPEC.md) makes the code-to-control relationship testable by changing a binding, removing it, then loading an unrelated program. The original Switchyard stays available as a second consumer. See [current private draft](SUBMISSION.md).
+
+**Prior decision: build a Babylon.js GUI renderer. Demonstrate it with Switchyard, a working miniature railway.** Let someone change the points before the answer finishes. The train should take the new route, both the desktop controls and the signal box in the scene should agree, and the host should receive one action, not two. Then load an unrelated form through the same renderer.
 
 The railway is the example. The product is a library another Babylon developer can install in an existing scene. It should work without a train, a special prompt or a second HTML implementation.
 

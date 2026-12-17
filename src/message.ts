@@ -1,5 +1,5 @@
 import {
-  isElementNode, isReactiveAssign, jsonToOpenUI, mergeStatements, parseRules, parseStructuredRules,
+  autoClose, dataSources, split, tokenize, isElementNode, isReactiveAssign, jsonToOpenUI, mergeStatements, parseRules, parseStructuredRules,
   resolveStateField, validate, type ActionEvent, type ActionPlan, type ElementNode,
   type OpenUIError, type ParseResult, type StateField
 } from "@openuidev/lang-core";
@@ -13,12 +13,15 @@ export interface MessageOptions extends RendererCallbacks {
   library?: BabylonLibrary;
   initialState?: Record<string, unknown>;
   tools?: ToolProviderInput;
+  /** Optional fail-closed read/write boundary. Computed tool names are rejected when set. */
+  authorizeTool?: (kind: "query" | "mutation", literal: string) => boolean;
   /** Treat absent components as an observable diagnostic, never executable code. */
   onUnknownComponent?: (error: OpenUIError) => void;
 }
 
 export interface Frame extends RendererTree {
   readonly source: string;
+  readonly policyError?: string;
   readonly streaming: boolean;
   readonly state: Record<string, unknown>;
   readonly errors: readonly OpenUIError[];
@@ -76,6 +79,9 @@ export class OpenUIMessage {
   private rev = 0;
   private generation = 0;
   private current!: Frame;
+  private members = new WeakSet<ElementNode>();
+  private partialId?: string;
+  private origins?: ReturnType<typeof dataSources>;
   private inputErrors = new Map<string, string>();
   private scopes = new Map<string, Field>();
   private sinks = new Set<Listener>();
@@ -166,6 +172,7 @@ export class OpenUIMessage {
 
   patch(source: string) {
     if (this.active) throw new Error("Finish streaming before merging a patch");
+    if (autoClose(source).wasIncomplete || /=\s*$/.test(source)) throw new Error("Complete the statement before applying a patch");
     return this.set(mergeStatements(this.text, source));
   }
 
@@ -212,17 +219,43 @@ export class OpenUIMessage {
     try {
       do {
         this.dirty = false;
-        const { view, tree } = this.runtime.render(this.text, this.active);
+        let { view, tree } = this.runtime.render(this.text, this.active);
+        const parse = this.runtime.getParseResult();
+        let policyError: string | undefined;
+        // The core provider receives names and arguments, not a read/write bit.
+        // onParseResult is too late: commit() may already have fired a Query.
+        const policy = this.options.authorizeTool;
+        if (policy && parse && !this.active) {
+          if (parse.meta.incomplete) policyError = "Incomplete program: tool execution blocked.";
+          for (const kind of ["query", "mutation"] as const) {
+            const statements = kind === "query" ? parse.queryStatements : parse.mutationStatements;
+            for (const { toolAST } of statements ?? []) {
+              if (toolAST?.k !== "Str" || !policy(kind, toolAST.v)) {
+                policyError = "Blocked " + kind + ": " + (toolAST?.k === "Str" ? toolAST.v : "computed tool name");
+                break;
+              }
+            }
+          }
+          if (policyError) ({ view, tree } = this.runtime.render("", false));
+        }
         this.view = view;
         // mount() performs the first commit. Changes in store/query snapshots schedule another
         // read before we expose the frame, so a newly declared default never flashes as null.
         if (!this.mounted) { this.mounted = true; this.runtime.mount(); }
         else this.runtime.commit();
         if (this.dirty) continue;
+        this.members = new WeakSet();
+        this.partialId = undefined;
+        this.origins = undefined;
+        if (parse && this.active) {
+          const closed = autoClose(this.text);
+          if (closed.wasIncomplete) this.partialId = split(tokenize(closed.text)).at(-1)?.id;
+          if (parse.meta.unresolved.length || this.partialId) this.origins = dataSources(parse);
+        }
         this.scopes.clear();
         this.collect(tree.root);
         this.current = {
-          ...tree, source: this.text, streaming: view.isStreaming, parse: this.runtime.getParseResult(),
+          ...tree, source: this.text, streaming: view.isStreaming, parse, policyError,
           errors: this.errors, state: view.store.getSnapshot(), revision: ++this.rev
         };
         for (const listen of this.sinks) listen(this.current);
@@ -233,6 +266,7 @@ export class OpenUIMessage {
   private collect(value: unknown, form?: string) {
     if (Array.isArray(value)) { for (const item of value) this.collect(item, form); return; }
     if (!isElementNode(value)) return;
+    this.members.add(value);
     const adapter = this.library.components[value.typeName]?.component;
     if (adapter === "form") form = String(value.props.name);
     if (fieldTypes.has(adapter)) this.scopes.set(fieldKey(value, form), { node: value, form });
@@ -250,7 +284,7 @@ export class OpenUIMessage {
   }
 
   change(node: ElementNode, value: unknown, form?: string) {
-    if (this.disposed) return;
+    if (this.disposed || !this.members.has(node)) return;
     this.inputErrors.delete(fieldKey(node, form));
     this.field(node, form).setValue(value);
     this.invalidate();
@@ -278,8 +312,26 @@ export class OpenUIMessage {
   fieldError(node: ElementNode, form?: string) { return this.inputErrors.get(fieldKey(node, form)); }
 
   canPress(node: ElementNode) {
-    if (this.disposed || node.props.disabled || Array.isArray(node.props.action)) return false;
+    if (this.disposed || !this.members.has(node) || node.props.disabled || Array.isArray(node.props.action)) return false;
     if (!this.view.isStreaming) return true;
+    const id = node.componentId ?? node.statementId ?? "";
+    if (id.split(".")[0] === this.partialId) return false;
+    // Unresolved @Run steps may be elided from the partial action plan.
+    // Never execute the remaining @Set by itself in that case.
+    const origin = this.origins?.components[id];
+    if (origin && this.origins) {
+      for (const prop of [origin.props.action, origin.props.disabled]) {
+        if (!prop) continue;
+        const refs = prop.via ?? [];
+        if (refs.some(ref => ref === this.partialId || this.current.parse?.meta.unresolved.includes(ref))) return false;
+        for (const expr of [prop.expr, ...refs.map(ref => this.origins?.formulas[ref])]) {
+          if (!expr) continue;
+          const nameToken = tokenize("name")[0].t;
+          if (expr.includes("@Run") || tokenize(expr).some(token => token.t === nameToken &&
+            "v" in token && this.current.parse?.meta.unresolved.includes(String(token.v)))) return false;
+        }
+      }
+    }
     const steps = (node.props.action as ActionPlan | undefined)?.steps;
     return !!steps?.length && steps.every(step => step.type === "set" || step.type === "reset");
   }

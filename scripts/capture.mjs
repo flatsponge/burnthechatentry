@@ -22,7 +22,7 @@ try {
   p.setDefaultTimeout(40_000);
   const origin = new Date("2026-12-17T03:00:00Z");
   await p.clock.install({ time: origin });
-  await p.goto(server.url + "?test=1");
+  await p.goto(server.url + "switchyard.html?test=1");
   await p.waitForFunction(() => !!window.__yard?.yard);
   await p.clock.pauseAt(new Date(+origin + 900_000));
   await p.clock.fastForward(60);

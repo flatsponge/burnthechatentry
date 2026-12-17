@@ -1,40 +1,59 @@
-# Switchyard · OpenUI Lang for Babylon.js GUI
+# One Button · OpenUI for Babylon.js
 
-Throw the switch before the answer finishes. Switchyard turns one OpenUI stream into working Babylon.js GUI controls on a heads-up display and a pickable 3D surface. Both views read one state store and dispatch through one runtime.
+Turn an OpenUI response into **working 3D controls**. On the same crane cabinet a single moving-target button can become a row of toy selectors. One official OpenUI Lang runtime owns the state and tools. Babylon.js picks the actual keys. Change the action under a label and the behavior changes. Remove the key and there is nothing to click.
 
-## Run the example
+## Run locally
 
-From the extracted source folder, use Node.js 22.12+ (tested with 24) and npm:
+Use Node.js 22.12+ (tested with 24) and npm:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints. No model key, account, CDN or separate backend. Dependencies download once at install. The app works locally after that. Use a WebGL-capable browser to interact; without WebGL you can still inspect, run and edit source as a text tree.
+Open the local URL Vite prints. The default example streams **local UTF-8 fixtures**, not live AI output. No API key, account or game server is required. The editor accepts your own OpenUI. No WebGL? You can inspect the program and read-only evaluated tree but cannot play.
 
-**Try this during the first 13 seconds:**
-
-1. Pick **Ridge** before the throttle finishes arriving. The points change. Drag the throttle as the call-sign field appears.
-2. Type `CDAR`. Press Left three times. When the chart arrives, type `E`. The call sign should read `CEDAR`, not `CDARE`. The desktop controls are Babylon objects, not HTML inputs.
-3. Once complete, choose **On model**, select **River** on the tilted station board and press **Dispatch**. Return to **HUD**. Your edits are still there. **Source → Local tools & host events** distinguishes the two platform reads from the single dispatch and its confirmation.
-4. Switch to **Contact form**. Try an empty submit, then valid values. Or load **Revenue** and change the projection. Neither needs a railway component.
-
-Use **Replay**, **Finish**, pause or the speed control at any time. With reduced motion enabled the model starts paused and the full fixture opens immediately. Press replay for the stream. The clock feeds local `.oui` files through the SDK, not output from a live model. The progress counter measures source characters (UTF-16 code units), not tokens or a performance benchmark.
-
-### Paste a different program
-
-Open **Source**, replace the editor text and choose **Stream it** or **Run program**:
+1. Choose **Stream**, then **Pause** once Start appears. Click the raised Start key, or press Space on the focused canvas. The deck changes before the response finishes. Stop X stays disabled because its action contains `@Run`.
+2. **Finish**. Lock X and depth over a toy and press Grab. The machine uses your actual position: it can miss. Try **No timer** instead. `Query("inventory")` asks what’s left. `@Each` creates a key per toy. Pick one and use Get; the next inventory read removes its key. Program swaps keep the same machine and winnings. Restock is a host reset, not a way to win a toy.
+3. **Ship it** loads the four-line [buildathon example](https://www.burnthechat.com/) on the mesh and a larger Babylon HUD. Its value “188” is sample content, **not** our test count. The button produces a local event, not a deployment. Toggle HUD on other programs for a larger target. Arrow keys move between physical keys and Space/Enter presses the focused key. On the HUD use Tab and Enter.
+4. Paste this fresh response and choose **Run**:
 
 ```text
-root = Card([heading, count, add])
-heading = Header("Light meter", "A program pasted into Switchyard")
-$level = 40
-count = Metric("Intensity", $level + "%")
-add = Button("Add 10%", @Set($level, $level + 10))
+root = Card([go])
+$n = 0
+go = Button("Tap", @Set($n, $n + 1))
 ```
 
-Press the native button. Now replace just the editor contents with `heading = Header("Studio lights")` and choose **Apply patch**. The reading survives. **Component signatures** lists the library the parser is actually using. Unregistered components report diagnostics; their valid siblings remain visible.
+Press Tap. Replace the editor with just `go = Button("Tap", @Set($n, $n + 7))` and **Patch**. The next press gives 8, not 2. Patch `root = Card([])`: Space can no longer change the number. Run and Stream start new messages. Patch uses the official `mergeStatements` operation on completed text and preserves edits.
+
+### Beyond buttons
+
+For a compact native chart, paste the following, choose Run and toggle HUD. Change the price with the slider. The header and chart update together.
+
+```text
+root = Card([title, chart, price])
+$p = 4
+title = Header("Juice stand · €" + (@Sum(counts) * $p) + " a day")
+counts = [46 - $p * 4, 42 - $p * 2, 20 - $p]
+chart = BarChart(["Orange", "Pear", "Apple"], [Series("Daily cups", counts)], "compact")
+price = Slider("price", 1, 10, 1, $p, "EUR")
+```
+
+The [archived Switchyard example](switchyard.html) remains available under `/switchyard.html`. Use it for text editing mid-stream, station-board picking, scoped form validation, grouped charts and controls on two native GUI surfaces. The original source is preserved in the prior revision. Both examples consume the same package; neither uses React or an HTML copy of the generated controls.
+
+### A physical deck in your scene
+
+```ts
+import { OpenUIMessage, attachDeck } from "switchyard-openui-babylon";
+
+const message = new OpenUIMessage();
+const deck = attachDeck(scene, message, { width: 5, height: 1.4 });
+deck.root.position.set(0, 1, 0); // local negative Z faces the player
+message.set('root = Card([b])\n$n=0\nb=Button("Tap", @Set($n, $n + 1))');
+// Later: deck.dispose(); message.dispose();
+```
+
+The package name keeps backward compatibility. Pure layouts of up to six buttons in one or two rows get individually pickable key meshes. Other layouts switch to a scrollable Babylon GUI texture on the same display. `deck.keys` exposes the live records, and `deck.screen` exposes the composite surface when active. The app code for the crane and printed cabinet is deliberately separate from the SDK.
 
 ## Install just the renderer
 
@@ -87,22 +106,38 @@ await message.consume(response.body, controller.signal);
 
 Supply your own endpoint. The demo needs none. Strip provider-specific SSE/JSON envelopes upstream, keep credentials server-side, and use `babylonLibrary.prompt({ bindings: true })` to describe the component vocabulary to a model. A local HTTP test deliberately holds the second half of a response until the first input has been edited.
 
+For this particular host, supply the tool vocabulary explicitly on your server:
+
+```ts
+const system = babylonLibrary.prompt({
+  bindings: true,
+  tools: ["inventory", "lock", "lift"],
+  additionalRules: [
+    'Use Query("inventory", {}, null) for [{id, label}]. Only lock and lift are Mutations.',
+    'Lock with {axis:1} then {axis:2}. Lift with {} after aiming or {id} for an in-stock toy.'
+  ]
+});
+```
+
+A prompt is not a permission boundary. Set `authorizeTool` to reject computed names and operations of the wrong kind, and validate every argument in the tool itself. Neither a provider session nor a real-world actuator is configured here.
+
 - `push(delta)` appends. `finish()` settles. `set(fullText, streaming)` replaces the same response while retaining edits. `patch(statements)` merges a completed edit. `reset()` starts an independent message.
 - `consume` starts a new stream. A superseded producer cannot finalize the next message. Pass the same abort signal to the transport to interrupt a blocked network read.
 - `subscribe(fn)` returns an unsubscribe function. Inspect `frame.root`, `frame.state`, `frame.errors` and `frame.parse?.meta`. Persist `message.source` and user state separately. `serialize()` is a tree snapshot, not a lossless program archive.
-- Supply a case-sensitive `tools` map of async functions only for operations the host is willing to run. No actions navigate or submit data automatically. The demo allows just local simulations of `platform` and `dispatch`. Do not put secrets into its inspectable state.
+- Supply a case-sensitive `tools` map of async functions only for operations the host is willing to run. No actions navigate or submit data automatically. One Button validates read/write roles before committing a query and allows only `inventory`, `lock`, `lift`. Switchyard uses local `platform` and `dispatch` simulations. Do not put secrets into its inspectable state.
 
 ## Verify
 
 ```sh
 npm run build
 npm test
+npm run test:prefix
 npx playwright install chromium
 npm run test:browser
 ```
 
 Have a compatible Chromium already? Instead of downloading it, run `CHROMIUM_EXECUTABLE=/absolute/path/to/chromium npm run test:browser`. Browser tests serve the compiled `site/` over loopback and write screenshots to `.test-results/`. `npm run preview` opens the production build manually.
 
-**87 Node tests**: 59 upstream language/validation cases, 12 upstream interaction cases through two native control trees, 16 Switchyard-specific checks. The browser suite separately exercises actual pointer picking, focus, edits, tool calls, validation, keyboard, mobile emulation and WebGL failure. See [coverage, implementation and limitations](docs/SPEC.md) for what these results do and do not establish.
+**94 Node tests**: 59 upstream language/validation cases, 12 upstream interaction cases through two native control trees, 16 Switchyard checks and 7 deck/host regressions. The separate prefix suite compares retained vs. clean native records at 9,912 positions across 69 source texts, not 9,912 independent spec tests. The browser suite separately exercises actual pointer picking, focus, edits, tool calls, validation, keyboard, mobile emulation and WebGL failure. See [coverage, implementation and limitations](docs/SPEC.md) for what these results do and do not establish.
 
-The TypeScript package is in `src/`. The consumer app, authored miniature and its three fixture programs live in `demo/`. See [third-party notices](THIRD_PARTY_NOTICES.md). Original project code is private and unlicensed for public redistribution.
+The TypeScript package is in `src/`. Both examples, their original miniatures and six local fixtures live in `demo/`. Reproduce the 45-second browser proof with `npm run capture && npm run film` after a build, Chromium installation and FFmpeg setup. See [third-party notices](THIRD_PARTY_NOTICES.md). Original project code is private and unlicensed for public redistribution.

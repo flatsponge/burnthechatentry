@@ -15,7 +15,7 @@ async function open(options, webgl = true) {
     if (route.request().url().startsWith(server.url)) return route.continue();
     offsite.push(route.request().url()); return route.abort();
   });
-  await page.goto(server.url + "?test=1");
+  await page.goto(server.url + "switchyard.html?test=1");
   await page.waitForFunction(() => !!window.__yard);
   assert.equal(await page.evaluate(() => !!window.__yard.yard), webgl);
   return page;

@@ -126,6 +126,7 @@ export class ControlTree {
       const b = entry.box;
       if (!this.keyboard || b.active === false || c instanceof InputText) return;
       const confirm = e.key === "Enter" || e.key === " ";
+      if (confirm && e.repeat) { e.preventDefault(); return; }
       if (c instanceof Button && confirm) b.invoke?.();
       else if (c instanceof RadioButton && confirm) c.isChecked = true;
       else if (c instanceof Checkbox && confirm) c.isChecked = !c.isChecked;

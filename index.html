@@ -3,121 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#F3F1E9">
-  <title>Switchyard • OpenUI Lang for Babylon.js GUI</title>
+  <meta name="theme-color" content="#FFF4E2">
+  <title>One Button · OpenUI for Babylon.js</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='36' rx='31' ry='27' fill='%23f14b1a'/%3E%3Cellipse cx='43' cy='7' rx='12' ry='5' fill='%231a7158'/%3E%3C/svg%3E">
 </head>
 <body>
-  <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="hud" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16M5.5 8h5M5.5 12h3"/></symbol>
-    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10L3 7m9 5 9-5m-9 5v10"/></symbol>
-    <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-24 12 12)"/><circle cx="12" cy="12" r="1.5"/></symbol>
-    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
-    <symbol id="home" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="replay" viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 1 6M3 4v6h6"/></symbol>
-    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" stroke-width="1"/></symbol>
-    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
-  </svg>
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 42 39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.3">
-        <path d="M3 37V20Q3 4 19 4h20M13 37V22Q13 14 21 14h18M23 37V24h16"/>
-        <path d="M24 24q10 0 10 13"/>
-      </svg>
-      Switchyard
-    </div>
-    <div class="credit">OpenUI Lang <span>×</span> Babylon.js GUI</div>
-    <nav aria-label="Examples and source">
-      <label class="select">
-        <span class="mono">EXAMPLE</span>
-        <select id="example" aria-label="Example">
-          <option value="junction">Railway</option>
-          <option value="contact">Contact form</option>
-          <option value="metrics">Revenue</option>
-          <option value="custom" disabled>Custom</option>
-        </select>
-        <svg><use href="#arrow"/></svg>
-      </label>
-      <button class="source" id="inspect" aria-label="Inspect OpenUI source"><svg><use href="#code"/></svg><span>Source</span></button>
-    </nav>
-  </header>
-
   <main>
-    <section class="stage" aria-label="Native Babylon GUI workshop">
-      <div class="scene-area">
-        <div class="grid"></div><div class="shadow"></div>
-        <div class="title">
-          <div class="eyebrow mono"><span class="dot"></span><span id="lineLabel">RIVER LINE</span><span class="slash">/</span><span id="trainName">TRAIN 07</span></div>
-          <h1 id="title">Cedar Junction</h1>
-        </div>
-        <div class="scene-controls">
-          <div class="zoom">
-            <button title="Zoom out" aria-label="Zoom out" id="zoomOut"><svg><use href="#minus"/></svg></button>
-            <button title="Reset camera" aria-label="Reset camera" id="homeView"><svg><use href="#home"/></svg></button>
-            <button title="Zoom in" aria-label="Zoom in" id="zoomIn"><svg><use href="#plus"/></svg></button>
-          </div>
-          <span class="orbit-hint"><svg><use href="#orbit"/></svg><span id="hint">Drag to orbit</span></span>
-          <button id="motion" aria-label="Pause model" title="Pause model"><svg><use href="#pause"/></svg></button>
-        </div>
+    <section class="machine" aria-label="Working crane cabinet">
+      <canvas id="arcade" aria-label="OpenUI physical controls. Space or Enter to press, arrows to focus a key." tabindex="0"></canvas>
+      <div id="fallback" hidden>WebGL isn’t available. You can still inspect the OpenUI source and its evaluated tree.<pre></pre></div>
+      <div id="outcome" role="status" hidden></div>
+      <div class="foot">
+        <span id="hint">Loading cabinet…</span>
+        <button id="restock" hidden>Restock</button>
       </div>
-      <div class="display-area">
-        <div class="modes" role="group" aria-label="Render target">
-          <button aria-pressed="true" id="hudMode"><svg><use href="#hud"/></svg>HUD</button>
-          <button aria-pressed="false" id="meshMode"><svg><use href="#cube"/></svg>On model</button>
-        </div>
-        <div class="plate"></div>
-      </div>
-      <canvas id="yard" tabindex="0" aria-label="Interactive model railway and native OpenUI panel. Drag the railway to orbit. Use the Source button to inspect the program."></canvas>
-      <div class="loading" role="status">Opening the workshop…</div>
-      <div class="fallback" hidden>
-        <h2>WebGL is unavailable</h2>
-        <p>The model and Babylon controls need WebGL. Enable hardware acceleration and reload, or inspect the same OpenUI stream below.</p>
-        <pre id="fallbackTree"></pre>
-      </div>
-      <div class="notice" role="status" hidden></div>
     </section>
-
-    <footer>
-      <div class="transport">
-        <button id="playback" aria-label="Pause stream" title="Pause stream"><svg><use href="#pause"/></svg></button>
-        <div><strong id="status">Streaming</strong><span class="mono" id="clock">00:00 / 00:13</span></div>
-        <button id="restart" aria-label="Replay from start" title="Replay from start"><svg><use href="#replay"/></svg></button>
+    <section class="service" aria-label="Editable OpenUI program">
+      <header>
+        <div class="eyebrow"><span class="bug" aria-hidden="true"></span>OpenUI Lang <span class="stamp">Babylon.js</span></div>
+        <p>Edit a line. Change the controls.</p>
+      </header>
+      <nav aria-label="Programs">
+        <button data-source="single" aria-pressed="true">One button</button>
+        <button data-source="select" aria-pressed="false">No timer</button>
+        <button data-source="ship" aria-pressed="false">Ship it</button>
+      </nav>
+      <div class="editor">
+        <div class="ribbon">
+          <span id="origin">Local fixture</span>
+          <span id="progress"></span>
+          <button id="pause">Pause</button>
+          <button id="finish">Finish</button>
+        </div>
+        <div class="viewport">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" wrap="soft" aria-label="OpenUI Lang source" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16000"></textarea>
+        </div>
+        <div class="state"><span id="values"></span><span id="trace" aria-live="polite"></span></div>
       </div>
-      <button class="ticker" id="openCode" title="Inspect this OpenUI program">
-        <span class="ticker-head mono"><span id="file">junction.oui</span><span class="separator">/</span><span id="fixture">FIXTURE REPLAY</span><span id="toolCounts"></span><span id="counts"></span></span>
-        <code id="latest"></code>
-      </button>
-      <div class="speed">
-        <button id="rate" aria-label="Change playback speed" title="Change playback speed">1×</button>
-        <button id="skip" title="Finish stream">Finish</button>
+      <div class="commands">
+        <button id="stream" class="primary">Stream</button>
+        <button id="run">Run</button>
+        <button id="patch" title="Merge completed statements by name, keeping state">Patch</button>
+        <button id="hud" aria-pressed="false" title="Project the same OpenUI message on a Babylon HUD">HUD</button>
       </div>
-      <div class="progress" role="progressbar" aria-label="Source received" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-    </footer>
+      <p class="help" id="diagnostic">Edit a label or action, then press Patch to keep your state.</p>
+      <a href="./switchyard.html">Switchyard · form and chart examples</a>
+    </section>
   </main>
-
-  <dialog id="editor" aria-labelledby="editorTitle">
-    <div class="drawer-header"><div><div class="mono">OPENUI LANG</div><h2 id="editorTitle">Source & runtime</h2></div>
-    <button id="closeEditor" aria-label="Close"><svg><use href="#close"/></svg></button></div>
-    <div class="drawer-body">
-      <p>Paste a program to render it on both surfaces. This playground runs locally. Only <code>platform</code> and <code>dispatch</code> are available as simulated tools.</p>
-      <div class="section-heading"><label for="program" id="filename">junction.oui</label><button id="copySource">Copy</button></div>
-      <textarea id="program" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="50000" aria-label="OpenUI Lang program"></textarea>
-      <div class="actions">
-        <button id="run">Run program</button>
-        <button id="stream">Stream it</button>
-        <button id="merge" title="Merge only the supplied statements into the current program">Apply patch</button>
-      </div>
-      <p id="patchHelp">For an edit, replace the text above with just the changed statements, then apply the patch. Your current state stays intact.</p>
-      <details><summary>Component signatures</summary><pre id="signatures"></pre></details>
-      <details open><summary>State & diagnostics <span id="issues"></span></summary><pre id="state"></pre></details>
-      <details open><summary>Local tools & host events</summary><pre id="events"></pre></details>
-      <details><summary>Received source</summary><pre id="received"></pre></details>
-      <button id="retry" hidden>Retry failed queries</button>
-    </div>
-  </dialog>
-  <script type="module" src="/demo/main.ts"></script>
+  <script type="module" src="/demo/crane/main.ts"></script>
 </body>
 </html>

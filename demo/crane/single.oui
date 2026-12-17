@@ -1,0 +1,12 @@
+root = Card([play])
+$step = 0
+lock = Mutation("lock", {axis:$step})
+label = $step == 1 ? "Stop X" : "Stop depth"
+aim = Button(label, Action([@Run(lock),
+  @Set($step, $step + 1)]))
+play = $step == 0 ? start : $step == 3 ? grab : aim
+start = Button("Start", @Set($step, 1))
+lift = Mutation("lift", {})
+grab = Button("Grab!", Action([@Run(lift),
+  @Set($step, 1)]), "primary",
+  lift.status == "loading")

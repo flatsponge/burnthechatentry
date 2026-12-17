@@ -1,0 +1,14 @@
+root = Card([choices, grab])
+$pick = ""
+list = Query("inventory", {}, null)
+lift = Mutation("lift", {id:$pick})
+busy = lift.status == "loading"
+choices = Row(@Each(list, "toy",
+  Button(toy.label, @Set($pick, toy.id),
+    $pick == toy.id ? "primary" : "secondary",
+    busy)))
+label = $pick == "" ? "Pick a toy" : "Get " + $pick
+grab = Button(list == null ? "Checking toys…" :
+  @Count(list) == 0 ? "All collected" : label,
+  Action([@Run(lift), @Run(list), @Reset($pick)]),
+  "primary", $pick == "" || busy)
