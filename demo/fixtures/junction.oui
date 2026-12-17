@@ -1,0 +1,17 @@
+root = Card([head, route, speed, sign, plot, send])
+head = Header("Signal desk", "Set the points before the train arrives.")
+$line = "river"
+route = FormControl("Route", RadioGroup("line", [RadioItem("River", "river"), RadioItem("Ridge", "ridge")], null, $line))
+$throttle = 54
+speed = FormControl("Throttle", Slider("throttle", 0, 100, 1, $throttle, "km/h"))
+$call = ""
+sign = FormControl("Call sign", Input("call", "Name your train", "text", {maxLength: 22}, $call))
+$lights = true
+river = [11, 18, 25, 17, 29, 34, 21, 14]
+ridge = [24, 19, 16, 11, 18, 22, 32, 28]
+loads = $line == "river" ? river : ridge
+capacity = @Sum(loads)
+plot = FormControl("Passenger forecast  /  " + capacity, BarChart(["08", "09", "10", "11", "12", "13", "14", "15"], [Series("Seats", loads)], "compact"))
+board = Query("platform", {line: $line}, {code: "…"})
+ticket = Mutation("dispatch", {line: $line, throttle: $throttle, name: $call})
+send = Button(ticket.status == "loading" ? "Sending…" : "Dispatch  /  Platform " + board.code, Action([@Run(ticket), @ToAssistant("Dispatch confirmed")]), "primary", ticket.status == "loading")

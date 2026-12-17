@@ -1,0 +1,57 @@
+{
+  "name": "switchyard-openui-babylon",
+  "version": "0.1.0",
+  "description": "Render streaming OpenUI Lang into retained Babylon.js GUI controls on HUDs and meshes.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "files": [
+    "dist",
+    "docs/SPEC.md",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "check": "tsc --noEmit",
+    "build:lib": "tsc -p tsconfig.lib.json",
+    "build:demo": "vite build",
+    "build": "npm run check && npm run build:lib && npm run build:demo",
+    "preview": "vite preview",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "prepack": "npm run build:lib",
+    "pack:lib": "npm run build:lib && npm pack --ignore-scripts",
+    "capture": "node scripts/capture.mjs",
+    "film": "node scripts/render-demo.mjs"
+  },
+  "dependencies": {
+    "@openuidev/lang-core": "1.3.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/gui": "^9.40.0"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/gui": "9.40.0",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@types/node": "26.6.12",
+    "playwright": "1.66.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "private": true
+}

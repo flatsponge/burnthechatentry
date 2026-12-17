@@ -1,0 +1,11 @@
+root = Card([header, kpis, rule, chart, info, summary, swap])
+header = Header("Studio revenue", "An independent data dashboard")
+$growth = false
+labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+sales = $growth ? [24, 39, 41, 55, 44, 68] : [12, 15, 14, 18, 21, 25]
+kpis = Row([Metric("Total", "$" + @Sum(sales) + "k"), Metric("Average", "$" + @Round(@Avg(sales), 1) + "k")])
+rule = Divider()
+chart = LineChart(labels, [Series("Monthly sales • $k", sales)])
+info = Table([Column("Quarter", ["Q1", "Q2"]), Column("Sales ($k)", [sales[0] + sales[1] + sales[2], sales[3] + sales[4] + sales[5]])])
+summary = Text("June earned " + @Percent(@Last(sales), @Sum(sales)) + "% of the total.", "muted")
+swap = Button($growth ? "Show baseline" : "Project growth", @Set($growth, !$growth))

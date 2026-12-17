@@ -1,0 +1,9 @@
+root = Card([head, contactForm, note])
+head = Header("Stay in touch", "OpenUI form example • local preview")
+contactForm = Form("contact", Buttons([submitBtn]), [nameField, emailField, updates])
+nameField = FormControl("Name", Input("name", "Your name", "text", {required: true}))
+emailField = FormControl("Email", Input("email", "your@email.com", "email", {required: true, email: true}))
+updates = Checkbox("updates", "Send occasional updates", null, $optIn)
+$optIn = true
+submitBtn = Button("Submit", Action([@ToAssistant("Submit"), @Set($sent, true)]))
+note = TextContent($sent ? "Saved locally. No data left this page." : "Try submitting an empty field.", $sent ? "success" : "muted")
