@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenUI recipes · One Button</title>
+  <meta name="description" content="Unmodified OpenUI docs, playable with native Babylon controls.">
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <div class="overline"><span aria-hidden="true">●</span> One Button / SDK samples</div>
+        <h1>OpenUI, away from the arcade.</h1>
+        <p>Unchanged examples from the <a href="https://www.openui.com/docs/openui-lang/patterns">OpenUI docs</a>. The controls use Babylon.js; data and actions stay in this tab.</p>
+      </div>
+      <a class="back" href="./index.html">← Claw machine</a>
+    </header>
+    <nav id="samples" aria-label="Examples">
+      <button data-example="repositories" aria-pressed="true" type="button">01 / Repository explorer</button>
+      <button data-example="analytics" aria-pressed="false" type="button">02 / Analytics</button>
+      <button data-example="tickets" aria-pressed="false" type="button">03 / Edit tickets</button>
+      <button data-example="tabs" aria-pressed="false" type="button">04 / Shared tabs</button>
+      <button data-example="signup" aria-pressed="false" type="button">05 / Sign up</button>
+    </nav>
+    <div class="split">
+      <section class="pane" aria-label="Babylon panel">
+        <div class="panel-top"><span class="overline">01 / Native panel</span><button type="button" class="view" id="projection" aria-pressed="false">On a mesh</button></div>
+        <div class="viewport">
+          <canvas id="recipes" tabindex="0" aria-label="Babylon output panel"></canvas>
+          <div class="fallback" id="fallback" hidden>WebGL isn’t available, so the Babylon controls can’t render. The source still runs. This is the evaluated component tree.<pre id="tree"></pre></div>
+        </div>
+        <div id="action-log" role="status" aria-live="polite"></div>
+        <p class="instructions" id="what-to-try">Type “ray” in Search, then switch the sort from Stars to Forks.</p>
+        <p class="instructions">Click inside the panel. Tab switches controls, Enter activates; scroll for longer examples.</p>
+      </section>
+      <section class="pane code" aria-label="OpenUI source">
+        <div class="panel-top"><label for="source" class="overline">02 / OpenUI Lang</label><span id="status" role="status"></span></div>
+        <textarea id="source" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <div class="code-actions">
+          <button type="button" id="run">Run source</button>
+          <button type="button" id="restore">Restore docs</button>
+        </div>
+        <p id="errors" role="status"></p>
+        <p class="instructions">A compatibility subset, not a port of every React component. No React in the renderer.</p>
+      </section>
+    </div>
+    <footer><span>OpenUI default subset · @openuidev/react-ui 0.20.6 signatures</span> <a href="https://www.openui.com/docs/openui-lang/syntax">Syntax →</a></footer>
+  </main>
+  <script type="module" src="./demo/recipes/main.ts"></script>
+</body>
+</html>

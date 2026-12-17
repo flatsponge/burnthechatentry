@@ -12,7 +12,7 @@ import { score } from "./score.mjs";
 const dir = resolve(process.env.CAPTURE_DIR || ".test-results/one-frames");
 const out = resolve(process.env.OUTPUT_MP4 || ".test-results/One-Button.mp4");
 const manifest = JSON.parse(await readFile(join(dir, "capture.json"), "utf8"));
-const duration = 45;
+const duration = manifest.duration ?? 45;
 assert.deepEqual(manifest.errors, []);
 assert.equal(manifest.checks.length, 16);
 assert.equal((await readdir(dir)).filter(s => /^\d{5}\.jpg$/.test(s)).length, duration * manifest.fps,
@@ -23,7 +23,7 @@ const chapters = manifest.marks;
 // The motor can sweep before EOF; it is the actuator *command* that waits.
 chapters[1][2] = "Paused mid-stream. Start works. Lock waits.";
 chapters[3][2] = "Too fast? Stream a panel with no timer.";
-chapters[4][2] = "Three toys in stock. Three 3D keys.";
+chapters[4][2] = "Three toys. One physical key per toy.";
 chapters[7][2] = "Same key. Patch +1 to +7. One tap takes 1 to 8.";
 chapters[8][2] = "Remove the key. Space does nothing.";
 

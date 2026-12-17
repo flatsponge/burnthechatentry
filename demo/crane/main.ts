@@ -6,6 +6,9 @@ import { OpenUIMessage, walk, type DeckKey } from "../../src/index.js";
 import { createStation } from "./station.js";
 import { Machine } from "./machine.js";
 import { dataSources } from "@openuidev/lang-core";
+import { modelResponse } from "./model-client.js";
+
+declare const __ONE_BUTTON_MODEL__: string;
 
 const $ = <T extends HTMLElement = HTMLElement>(key: string) => document.querySelector<T>(key)!;
 const canvas = $<HTMLCanvasElement>("#arcade"), editor = $<HTMLTextAreaElement>("#source");
@@ -25,6 +28,21 @@ let stream: AbortController | undefined, count = 0, paused = false, skip = false
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const help = $("#diagnostic");
 let lastHighlight = "", lastText = "";
+const liveForm=$<HTMLFormElement>("#live"), ask=$<HTMLTextAreaElement>("#ask");
+const generateButton=$<HTMLButtonElement>("#generate"), reviseButton=$<HTMLButtonElement>("#revise"), stopLive=$<HTMLButtonElement>("#stop-live");
+const liveStatus=$("#live-status");
+let liveMode: "new" | "edit" | undefined, liveLog="", liveError=false, liveDraft="";
+let generated=false, rejectedRaw="";
+function liveStatusUpdate() {
+  const available=!liveForm.hidden;
+  if (!available) return;
+  generateButton.disabled=busy||!!stream||!ask.value.trim();
+  reviseButton.disabled=generateButton.disabled||edit||!message.source.trim()||message.frame.streaming;
+  ask.readOnly=!!liveMode;
+  stopLive.hidden=!liveMode;
+  liveStatus.textContent=liveLog;
+  liveStatus.dataset.error=String(liveError);
+}
 
 function focusId() { return (focus?.box.node?.componentId ?? focus?.box.node?.statementId ?? "").split(".")[0]; }
 
@@ -65,8 +83,8 @@ function status() {
   const f = message.frame;
   const total = new TextEncoder().encode(f.source).length;
   hud.textContent=station?.hud.visible ? "Close HUD" : "HUD";
-  $("#progress").textContent = total + " B" + (stream ? paused ? " · paused" : " · streaming" : "");
-  $("#origin").textContent = edit ? "Unapplied edit" : selected ? "Local fixture" : "Your source";
+  $("#progress").textContent = (liveMode==="edit" ? new TextEncoder().encode(liveDraft).length : total) + " B" + (stream ? paused ? " · paused" : " · streaming" : "");
+  $("#origin").textContent = liveMode==="edit" ? "Proposed patch" : liveMode||generated ? "Model output" : edit ? "Unapplied edit" : selected ? "Local fixture" : "Your source";
   $("#values").textContent = Object.entries(f.state).filter(([k])=>k.startsWith("$"))
     .map(([k,v])=> k + " = " + JSON.stringify(v)).join(" · ") || "No local state";
   const issue = f.policyError ?? (!f.streaming && (f.errors[0]?.message ?? (f.parse?.meta.incomplete ? "Incomplete statement." : f.parse?.meta.unresolved.length ? "Missing: " + f.parse.meta.unresolved.join(", ") : "")));
@@ -75,13 +93,13 @@ function status() {
     selected === "ship" ? "The buildathon’s own sample. Press Ship it to emit its action locally." :
     selected === "single" ? "Change “Start” to “Go”, then press Patch." :
     "Edit a label or action. Patch keeps your current state.");
-  pause.hidden = finish.hidden = !stream;
+  pause.hidden = finish.hidden = !stream || !!liveMode;
   pause.textContent = paused ? "Resume" : "Pause";
   editor.readOnly = !!stream;
   $<HTMLButtonElement>("#patch").disabled = !!stream || busy || f.streaming;
   $<HTMLButtonElement>("#run").disabled = $<HTMLButtonElement>("#stream").disabled = busy || !!stream;
   nav.forEach(button => {
-    button.disabled=busy;
+    button.disabled=busy||!!liveMode;
     button.setAttribute("aria-pressed", String(selected===button.dataset.source));
   });
   // Arm the visual scan only while a lock action is actually on the deck. A
@@ -111,7 +129,7 @@ function status() {
     walk(f.root,n=>tree.push(n.typeName + " " + (n.props.label ?? n.props.title ?? "")));
     $("#fallback pre").textContent=tree.join("\n");
   }
-  paint();
+  liveStatusUpdate(); paint();
 }
 
 function setBusy(next: boolean) {
@@ -166,7 +184,8 @@ async function* chunks(source: string, signal: AbortSignal) {
 }
 
 async function start(source: string, name = "", realtime = true) {
-  if (busy) return;
+  if (busy || liveMode) return;
+  generated=false; liveError=false;liveLog="";
   stream?.abort();
   stream = realtime ? new AbortController() : undefined;
   const session = ++count;
@@ -186,6 +205,68 @@ async function start(source: string, name = "", realtime = true) {
     if (session === count) { stream=undefined; status(); }
   }
 }
+
+async function askModel(mode:"new"|"edit") {
+  const request=ask.value.trim();
+  if (busy || stream || !request || request.length>460 || (mode==="edit" && (edit||!message.source))) return;
+  const last={ source:message.source, selected, state:message.frame.state, generated, hud:!!station?.hud.visible };
+  const lastDraft=editor.value, wasEditing=edit;
+  const controller=new AbortController();
+  stream=controller; liveMode=mode; liveDraft=""; rejectedRaw="";
+  liveError=false;liveLog="Waiting for first bytes…";
+  paused=false;skip=false;edit=false;focus=undefined;notice="";outcome.hidden=true;
+  const session=++count; lastText="";
+  if (mode==="new") {
+    selected=""; generated=false;
+    game.outcome=""; game.release(); message.reset();
+    station?.showHud(false);
+    hud.setAttribute("aria-pressed","false");
+  } else {
+    editor.value=""; editor.scrollTop=0; paint();
+  }
+  status();focusCanvas();
+  const raw=modelResponse(mode,request,last.source,controller.signal);
+  try {
+    if (mode==="new") {
+      const flow=async function*(){
+        for await(const delta of raw) {
+          liveDraft+=delta;
+          liveLog="Receiving model output…";
+          yield delta;
+        }
+      };
+      // The generator verifies the complete transport and candidate before
+      // returning: consume() cannot commit an interrupted or malformed reply.
+      await message.consume(flow(),controller.signal);
+    } else {
+      for await(const delta of raw) {
+        liveDraft+=delta;
+        liveLog="Receiving edit…"; editor.value=liveDraft; status();
+      }
+      controller.signal.throwIfAborted();
+      message.patch(liveDraft);
+    }
+    selected=""; generated=true; liveLog=mode==="edit"?"Edit applied · state kept":"Generated program applied";
+    editor.value=message.source;
+  } catch (error) {
+    if (session!==count) return;
+    rejectedRaw=liveDraft;
+    liveError=!controller.signal.aborted;
+    liveLog=(controller.signal.aborted?"Stopped":error instanceof Error?error.message:"Model failed").replace(/[.!?]+$/, "")+". Previous controls kept.";
+    selected=last.selected;generated=last.generated;edit=wasEditing;
+    if (mode==="new") {
+      message.reset(last.state);message.set(last.source);
+      station?.showHud(last.hud);
+      hud.setAttribute("aria-pressed",String(last.hud));
+    }
+    editor.value=wasEditing?lastDraft:last.source;
+  } finally {
+    if (session===count) {
+      stream=undefined;liveMode=undefined;liveDraft="";status();
+    }
+  }
+}
+
 function patch() {
   if (stream || busy || message.frame.streaming) return;
   const draft=editor.value;
@@ -205,7 +286,7 @@ async function boot() {
     $("#fallback").hidden=false; hud.disabled=true;
   }
   message.subscribe(f=>{
-    if (!edit) editor.value=f.source;
+    if (!edit && liveMode!=="edit") editor.value=f.source;
     status();
   });
   for (const button of nav) button.onclick=()=>{
@@ -232,8 +313,16 @@ async function boot() {
     game.won.clear(); game.delivery=undefined;
     void start(message.source,selected,false);
   };
+  if (typeof __ONE_BUTTON_MODEL__!=="undefined" && __ONE_BUTTON_MODEL__) {
+    liveForm.hidden=false;
+    $("#live-model").textContent="Model · "+__ONE_BUTTON_MODEL__;
+    liveForm.onsubmit=e=>{e.preventDefault(); void askModel("new");};
+    reviseButton.onclick=()=>void askModel("edit");
+    stopLive.onclick=()=>stream?.abort();
+    ask.oninput=liveStatusUpdate;
+  }
   if (new URLSearchParams(location.search).has("test")) {
-    Object.assign(window,{__one:{message,station,game,player:{start,patch,get paused(){return paused;}}}});
+    Object.assign(window,{__one:{message,station,game,player:{start,patch,get paused(){return paused;},get live(){return liveMode;},get rejectedRaw(){return rejectedRaw;}}}});
   }
   void start(single,"single",!reduce.matches);
 }

@@ -10,6 +10,7 @@ import { Slider } from "@babylonjs/gui/2D/controls/sliders/slider.js";
 import { ControlTree, place, type NativeRecord } from "./controls.js";
 import { layout, signalTheme, type Bounds, type Theme } from "./layout.js";
 import type { OpenUIMessage } from "./message.js";
+import { openuiCompatibilityId } from "./react-lang/schema.js";
 
 export interface SurfaceOptions {
   /** Position and size in logical pixels, relative to the full texture. */
@@ -33,6 +34,8 @@ export class BabylonSurface {
   private rect: Bounds;
   private theme: Theme;
   private syncing = false;
+  private keyboard = true;
+  private releaseKeys?: () => void;
 
   constructor(readonly texture: AdvancedDynamicTexture, readonly message: OpenUIMessage, options: SurfaceOptions = {}, private readonly ownsTexture = false) {
     const { width, height } = texture.getSize();
@@ -59,6 +62,24 @@ export class BabylonSurface {
       if (bounds.y < this.y) this.scrollTo(bounds.y - 8);
       if (bounds.y + bounds.height > this.y + this.rect.height) this.scrollTo(bounds.y + bounds.height - this.rect.height + 8);
     };
+    const input = texture.getScene()?.getEngine().getInputElement();
+    if (input && this.ownsTexture && message.library.id === openuiCompatibilityId) {
+      // ADT caches the previous tabbable length at the canvas edge. A streaming/menu
+      // patch can add controls while the user is still on the previous final stop.
+      const tab = (e: KeyboardEvent) => {
+        if (!this.keyboard || !this.visible || e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+        const controls = this.records.filter(record => record.control.tabIndex >= 0);
+        const current = controls.findIndex(record => record.control === texture.focusedControl);
+        const next = controls[current === -1
+          ? e.shiftKey ? controls.length - 1 : 0
+          : current + (e.shiftKey ? -1 : 1)];
+        if (!next) { texture.focusedControl = null; return; }
+        e.preventDefault();
+        texture.moveFocusToControl(next.control);
+      };
+      input.addEventListener("keydown", tab, true);
+      this.releaseKeys = () => input.removeEventListener("keydown", tab, true);
+    }
     this.keyboardEnabled = options.keyboard ?? true;
     this.release = message.subscribe(() => this.draw());
   }
@@ -75,8 +96,9 @@ export class BabylonSurface {
   }
 
   set keyboardEnabled(value: boolean) {
+    this.keyboard = value;
     this.tree.keyboardEnabled = value;
-    if (this.ownsTexture) this.texture.disableTabNavigation = !value;
+    if (this.ownsTexture) this.texture.disableTabNavigation = !value || Boolean(this.releaseKeys);
   }
 
   get visible() { return this.viewport.isVisible; }
@@ -115,6 +137,7 @@ export class BabylonSurface {
 
   dispose() {
     this.release();
+    this.releaseKeys?.();
     this.tree.dispose();
     this.viewport.dispose();
     if (this.ownsTexture) this.texture.dispose();

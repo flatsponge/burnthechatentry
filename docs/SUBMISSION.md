@@ -11,9 +11,9 @@
 
 An ordinary claw cabinet can require [physical part swaps](https://www.sega.jp/arcade/detail/ufo-catcher-10/) to change its controls. Here you change the OpenUI program. The 3D keyboard and native GUI share one runtime and a narrow, local host. The game is the demonstration; the reusable renderer is the entry.
 
-## 45-second proof
+## 54-second proof
 
-Run `npm run build`, then `npm run capture`, then `npm run film`. Playwright drives a controlled Chromium clock, ordinary pointer/keyboard events and an annotated cursor. The capture checks 16 intermediate results. Pauses include editorial frame holds, not FPS or latency measurements. The movie adds open captions below the app and an original synthesized score. A live model is neither needed nor implied. See `.test-results/one-frames/capture.json` for the actual timing and assertions. `REHEARSE=1 npm run capture` skips image output and cannot replace a full take.
+Run `npm run build`, then `npm run capture`, then `npm run film`. Playwright drives a controlled Chromium clock, ordinary pointer/keyboard events and an annotated cursor. The capture checks 16 intermediate results. Pauses include editorial frame holds, not FPS or latency measurements. The 54-second replay movie adds open captions and an original synthesized score. No inference is implied in the replay. The project now also supports a separately opt-in, genuinely streamed [local model path](LIVE-MODEL.md). The [stock recipe page](OPENUI-RECIPES.md) uses five original upstream programs on the same renderer. Treat replay, synthetic transport stress tests and real model runs as separate evidence. See `.test-results/one-frames/capture.json` for the actual timing and assertions. `REHEARSE=1 npm run capture` skips image output and cannot replace a full take.
 
 | Section | Evidence |
 | --- | --- |
@@ -22,7 +22,7 @@ Run `npm run build`, then `npm run capture`, then `npm run film`. Playwright dri
 | Inventory | Three choices from one query. Selecting Capy and lifting wins it; the fresh inventory removes the key. |
 | Counterfactual | Replace the whole source with a counter. Tap adds 1. A patch changes +1 to +7 under the same label and mesh. The result is 8. Removing the key leaves Space inert. |
 | Reuse | The buildathon's unrelated four-line sample on the 3D panel and HUD. Enter emits its local action. |
-| Return | Winnings survive until an explicit restock. |
+| Stock vocabulary | Native search in the verbatim OpenUI table and a changed analytics time range update real Babylon controls, values and chart geometry. |
 
 The shipping proof uses a 1280×660 app viewport, 1280×720 final MP4, 15 captured frames per second, H.264 and AAC. Chromium, FFmpeg with drawtext/libx264/AAC, and local fonts are needed. Set `CHROMIUM_EXECUTABLE`, `SANS_FONT` and `MONO_FONT` to absolute paths if overriding the defaults. Rendering writes only into `.test-results/` and temporary local scratch. The previous demonstration remains reproducible with `npm run capture:switchyard` and `npm run film:switchyard`.
 

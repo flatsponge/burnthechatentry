@@ -70,9 +70,26 @@ The default library exposes **26 names**. Aliases and child data descriptors are
 | `BarChart`, `LineChart`, `Series` | Rectangles or Lines with TextBlock axes; Series supplies a named numeric array |
 | `Table`, `Column` | TextBlock cells and horizontal rules; Column supplies a header and ordered values |
 
+## Another library, the same native renderer
+
+The opt-in [official recipe vocabulary](OPENUI-RECIPES.md) matches the
+positional schemas of a subset of the stock React UI package. It shares the
+Babylon adapters and core runtime, not a JSX, HTML or React tree.
+It includes Select, columns and tag/action cells, named stacks/gaps, charts,
+tabs and a modal. The default `babylonLibrary` retains its existing schema
+and early interactive fields. The stock recipe's fields stay read-only during
+streaming, a documented difference on that path.
+
+The core runtime still decides Lang semantics. In repeated independent tests
+with Lang core 1.3.0, bare `Count()` could retain an orphan argument; an
+unresolved array slot could count; nested `@Each` shadowing could render empty;
+a deferred type mismatch reported `type-mismatch` rather than
+`runtime-error`; and a Query default could remain blank during streaming
+until the settled read. These are limits, not new Babylon conventions.
+
 ## Reading the tests
 
-- `npm test` runs **94** cases. **59** use the upstream language comparator (58 program cases plus one validation collection). These establish parser/evaluator behavior and validation, not pixels. **12** additional upstream interaction cases inject the upstream fixture schemas into the real message and two native control trees, use Babylon text setters or click observables and compare specified results without suppressing duplicate tool calls. The remaining cases cover **16** Switchyard and **7** deck/host regressions. See `tests/upstream/README.md` and `tests/upstream/LICENSE` in the source distribution.
+- `npm test` runs **109** cases. **59** use the upstream language comparator (58 program cases plus one validation collection). These establish parser/evaluator behavior and validation, not pixels. **12** additional upstream interaction cases inject the upstream fixture schemas into the real message and two native control trees, use Babylon text setters or click observables and compare specified results without suppressing duplicate tool calls. The remaining cases cover **16** Switchyard, **7** deck/host regressions, **8** stock vocabulary and **7** model stream/validation cases. See `tests/upstream/README.md` and `tests/upstream/LICENSE` in the source distribution.
 - `npm run test:prefix` compares retained and freshly projected Babylon records after each character of 58 upstream texts, five pre-merged edits and six local fixtures (9,912 prefixes and 69 settled comparisons). It checks positions, text, values, active state, tab indices and finiteness. It is not a screenshot oracle, a live model or an independent standard. Deliberate negative-fixture Query warnings are counted separately.
 - After a production build, `npm run test:browser` uses Playwright Chromium with software WebGL. The suite sets the replay clock at deterministic steps, locates actual native controls, projects mesh coordinates through the active camera, and sends mouse, keyboard and emulated touch events. It also runs with WebGL disabled and rejects non-test requests. The crane test additionally serves one explicitly allowed local HTTP response, pauses within a UTF-8 scalar, exercises an early physical control, then releases the response. It does not measure physical-device performance, GPU throughput, or model latency.
 - `?test=1` exposes scene, message, player and events for browser tooling. It does not select a different renderer, data source or shader.
@@ -82,4 +99,4 @@ The default library exposes **26 names**. Aliases and child data descriptors are
 - Pending duplicate runs and double dispatch caused by multiple surfaces are guarded; two intentional submissions after settlement are two operations. Server-side mutations still need authentication, validation, authorization and idempotency. Sending `@OpenUrl` or model events onward is a host decision.
 - Do not expose privileged tools to arbitrary source. This demo is a local inspector, not a security sandbox. Bound input lengths, compute time and regular-expression complexity at an untrusted production boundary. The crane editor caps input at 16,000 UTF-16 code units, the railway at 50,000. Layout limits are 1,600 traversed nodes, depth 60, tables up to 12 × 100 cells, charts up to 6 × 100 points and text-height estimates up to 50 lines. Long or dense content can clip. No remote images, markdown engine, data-grid virtualization or arbitrary HTML.
 - Keyboard navigation is routed to the active ADT. The WebGL canvas does not supply a full screen-reader semantic tree. Mesh pointer movement follows Babylon picking; use the HUD for long drags outside the mesh. Touch coverage is Chromium emulation, not a physical iPhone or Android test.
-- The package uses the core runtime for features including polling and cycle diagnostics. This project has not independently exercised every timer, arbitrary host-provided tool client, or all graphics drivers. A replay, a real local HTTP stream and an external model session are distinct; no provider credentials were used.
+- The package uses the core runtime for features including polling and cycle diagnostics. This project has not independently exercised every timer, arbitrary host-provided tool client, or all graphics drivers. A replay, a real local HTTP stream and an external model session are distinct; the optional local provider uses no account or credential. See [live details](LIVE-MODEL.md).

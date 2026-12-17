@@ -6,7 +6,8 @@ import { z } from "zod";
 export type Adapter =
   | "card" | "stack" | "row" | "header" | "text" | "badge" | "metric" | "divider"
   | "progress" | "button" | "form" | "field" | "input" | "slider" | "checkbox"
-  | "radio" | "option" | "bars" | "lines" | "series" | "table" | "column";
+  | "radio" | "option" | "bars" | "lines" | "series" | "table" | "column"
+  | "buttons" | "select" | "tabs" | "tab" | "icon" | "modal";
 export type BabylonLibrary = Library<Adapter>;
 
 const str = z.string();

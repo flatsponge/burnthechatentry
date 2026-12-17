@@ -1,6 +1,6 @@
 {
   "name": "switchyard-openui-babylon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Render streaming OpenUI Lang into retained Babylon.js GUI controls on HUDs and meshes.",
   "license": "UNLICENSED",
   "type": "module",
@@ -8,7 +8,9 @@
     "dist",
     "docs/SPEC.md",
     "README.md",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "docs/OPENUI-RECIPES.md",
+    "docs/LIVE-MODEL.md"
   ],
   "exports": {
     ".": {
@@ -25,7 +27,7 @@
     "build": "npm run check && npm run build:lib && npm run build:demo",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:browser": "node tests/crane-browser.mjs && node tests/browser.mjs",
+    "test:browser": "node tests/crane-browser.mjs && node tests/browser.mjs && node tests/recipes-browser.mjs",
     "test:crane": "node tests/crane-browser.mjs",
     "test:prefix": "node --import tsx tests/prefix.mjs",
     "prepack": "npm run build:lib",
@@ -33,7 +35,9 @@
     "capture": "node scripts/one-capture.mjs",
     "capture:switchyard": "node scripts/capture.mjs",
     "film:switchyard": "node scripts/render-demo.mjs",
-    "film": "node scripts/one-film.mjs"
+    "film": "node scripts/one-film.mjs",
+    "check:package": "node scripts/check-package.mjs",
+    "test:live-transport": "node scripts/test-live-transport.mjs"
   },
   "dependencies": {
     "@openuidev/lang-core": "1.3.0",

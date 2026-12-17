@@ -1,5 +1,5 @@
 /**
- * 45-second, fully local browser proof. The page sees ordinary pointer/keyboard
+ * 54-second, fully local browser proof. The page sees ordinary pointer/keyboard
  * events. Playwright controls time for reproducible aim and annotates the cursor.
  * Never set a score, dispatch an action, or reach into the sim to move an object.
  */
@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 import { serve, startBrowser, settle } from "../tests/browser-helpers.mjs";
 
-const fps = 15;
+const fps = 15, duration = 54;
 const dir = resolve(process.env.CAPTURE_DIR || ".test-results/one-frames");
 const rehearse = process.env.REHEARSE === "1";
 const server = await serve();
@@ -27,7 +27,7 @@ try {
   await page.clock.pauseAt(new Date(+origin+900_000));
   await page.clock.fastForward(68);
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await page.evaluate(()=>{
+  const addCursor = () => page.evaluate(()=>{
     const cursor = document.createElement("div");
     cursor.style.cssText = "pointer-events:none;position:fixed;z-index:9;width:25px;height:32px;filter:drop-shadow(0 2px 2px #32000055)";
     cursor.innerHTML = '<svg viewBox="0 0 30 38" width="25" height="32"><path d="M3 3 l2 28 6-7 5 11 6-3-5-11 10-1Z" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" fill="#341923"/></svg>';
@@ -39,6 +39,8 @@ try {
       halo.style.opacity=1-n;halo.style.transform="translate(-50%,-50%) scale("+(.4+n*.8)+")";
     };
   });
+
+  await addCursor();
 
   // Real viewport projection. Never substitute DOM buttons for generated keys.
   const key = text => page.evaluate(text=>{
@@ -69,7 +71,7 @@ try {
   const time=()=>frame/fps;
   const stamp=()=>String(frame).padStart(5,"0")+".jpg";
   const capture=async (staticFrame=false)=>{
-    if (frame>=45*fps) throw Error("Film exceeded 45 seconds");
+    if (frame>=duration*fps) throw Error("Film exceeded "+duration+" seconds");
     const path=dir+"/"+stamp();
     if (!rehearse) {
       if (staticFrame && frame>0) await copyFile(dir+"/"+String(frame-1).padStart(5,"0")+".jpg",path);
@@ -117,8 +119,8 @@ try {
     await page.keyboard.insertText(src);await hold(.68,true);
     await click(el("#"+apply));await hold(.47,true);
   };
-  mark("01  /  STREAM","OpenUI creates the keys on this claw machine. Local replay.");
-  await hold(1.05,true);
+  mark("01  /  STREAM","Born in OpenUI Lang. Picked in Babylon.js. Local replay.");
+  await hold(.85,true);
   await click(el("#stream"));
   await move(el("#pause"));
   await wait(v=>v.buttons.some(([t,a])=>t==="Start"&&a));
@@ -180,18 +182,50 @@ try {
   await hold(1.05,true);
   await page.keyboard.press("Enter");
   await check("Organizer action",s=>s.event==="Ship it" && !s.errors.length);
-  await hold(1.9,true);
-  mark("11  /  PLAY","npm ci && npm run dev     •     No key, account or model required.");
-  await click(el('[data-source="single"]'));
-  await click(el("#finish"));
-  await wait(s=>!s.streaming);
-  await check("Back on original cabinet",s=>s.buttons[0][0]==="Start" && s.won[0]==="Capy");
-  await click(el("#restock"));
-  await check("Restocked",s=>!s.won.length);
-  await hold((45*fps-frame)/fps,true);
+  await hold(.89,true);
+  mark("11  /  STOCK","Verbatim upstream OpenUI: tables, charts, tabs and forms.");
+  await page.goto(server.url+"recipes.html?test=1");
+  await addCursor();
+  const recipe=async (condition)=>{
+    for(let i=0;i<42;i++){
+      if(await page.evaluate(condition))return;
+      // Date override controls the local test fixture, never changes its data.
+      await page.clock.fastForward(18);
+      await page.waitForTimeout(22);
+    }
+    throw Error("Recipe setup timed out.");
+  };
+  const recipePick=(kind,text=null)=>page.evaluate(({kind,text})=>{
+    const {stage}=window.__recipes, box=document.getElementById("recipes").getBoundingClientRect();
+    const rec=stage.hud.records.find(r=>r.box.kind===kind && (text===null||r.box.text===text));
+    if(!rec) throw Error("Missing "+kind+" "+text);
+    const m=rec.control._currentMeasure, size=stage.hud.texture.getSize();
+    return {x:box.x+(m.left+m.width/2)*box.width/size.width,y:box.y+(m.top+m.height/2)*box.height/size.height};
+  },{kind,text});
+  async function recipeCheck(label, condition) {
+    await recipe(condition);
+    const state=await page.evaluate(()=>({state:window.__recipes.message.frame.state,tools:window.__recipes.host.history}));
+    checks.push({time:time(),label,state});
+    console.log("At",time().toFixed(2),label,JSON.stringify(state));
+  }
+  await recipe(()=>window.__recipes?.stage?.hud.records.some(r=>r.box.text==="raycaster"));
+  await click(recipePick("input"));
+  await page.keyboard.type("ray",{delay:42});await hold(.50);
+  await recipeCheck("Stock table filters with native input",()=>window.__recipes.message.frame.state.$search==="ray"&&
+    !window.__recipes.stage.hud.records.some(r=>r.box.text==="letterpress"));
+  await click(el('[data-example="analytics"]'));
+  await recipe(()=>window.__recipes.stage.hud.records.some(r=>r.box.text==="478"));
+  mark("12  /  DATA","Change the range. One query updates the readings and chart.");
+  await click(recipePick("button","7 days  ▾"));
+  await recipe(()=>window.__recipes.stage.hud.records.some(r=>r.box.text==="14 days"));
+  await click(recipePick("button","14 days"));await hold(1.20);
+  await recipeCheck("Stock chart updates with scoped query",()=>window.__recipes.stage.hud.records.some(r=>r.box.text==="977")&&
+    window.__recipes.stage.hud.records.some(r=>r.box.kind==="line"));
+  mark("13  /  INSTALL","npm ci && npm run dev   •   No account or model download.");
+  await hold((duration*fps-frame)/fps,true);
   assert.deepEqual(errors,[]);
-  assert.equal(frame,45*fps);
-  if(!rehearse)await writeFile(dir+"/capture.json",JSON.stringify({fps,errors,checks,marks},null,2));
+  assert.equal(frame,duration*fps);
+  if(!rehearse)await writeFile(dir+"/capture.json",JSON.stringify({fps,duration,errors,checks,marks},null,2));
   console.log("Verified", frame, "frames",checks.length,"checkpoints");
 }finally{
   await browser.close(); await server.close();

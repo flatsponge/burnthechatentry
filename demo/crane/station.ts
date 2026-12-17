@@ -51,8 +51,18 @@ export function createStation(canvas: HTMLCanvasElement, message: OpenUIMessage,
     const hw=Math.min(426,w-24), hh=Math.min(320, Math.max(Math.min(214,h*.85), h*.57));
     hud.resize({ x:(w-hw)/2, y:Math.max(4,h*.407-hh*.48), width:hw, height:hh },w);
   }
-  const resize = new ResizeObserver(fit);
+  let dirty = true;
+  const invalidate = () => { dirty = true; };
+  const resize = new ResizeObserver(() => { fit(); invalidate(); });
   resize.observe(canvas); fit();
+  const aiming = () => game.scanning || !!game.pass;
+  // A static presentation does not need to render the full cabinet at 60 Hz
+  // while a CPU model is prefilling or the player is reading the source.
+  // Request refreshes for source updates, native input feedback, and resize.
+  const inputEvents = ["pointermove","pointerdown","pointerup","pointercancel","keydown","keyup","wheel","focus","blur"];
+  for (const event of inputEvents) canvas.addEventListener(event,invalidate);
+  const markWake = message.subscribe(invalidate);
+  engine.onContextRestoredObservable.add(invalidate);
   function restoreFocus() {
     if (!hud.visible) return;
     const enabled = hud.records.filter(r => r.control.tabIndex >= 0);
@@ -75,20 +85,26 @@ export function createStation(canvas: HTMLCanvasElement, message: OpenUIMessage,
   };
   canvas.addEventListener("keydown", tab);
   function showHud(show: boolean) {
-    hud.visible=show;
+    invalidate(); hud.visible=show;
     hud.texture.disableTabNavigation=true;
     deck.keyboardEnabled=!show;
     restoreFocus();
   }
-  let last = performance.now();
+  let last = performance.now(), wasMoving = false;
+  let afterInput = 0;
   function frame() {
     const now = performance.now(), dt = Math.max(0,Math.min(.10,(now-last)/1000));
-    last=now; game.tick(dt);
+    last=now;
+    const moving = aiming();
+    if (dirty) afterInput=now+170;
+    if (!dirty && !moving && !wasMoving && now>=afterInput) return;
+    dirty=false; wasMoving=moving;
+    game.tick(dt);
     refresh(); scene.render();
   }
   engine.runRenderLoop(frame);
   function dispose() {
-    canvas.removeEventListener("keydown", tab); releaseFocus(); resize.disconnect(); engine.stopRenderLoop(); hud.dispose(); deck.dispose(); scene.dispose(); engine.dispose();
+    canvas.removeEventListener("keydown", tab); for(const event of inputEvents) canvas.removeEventListener(event,invalidate); markWake(); releaseFocus(); resize.disconnect(); engine.stopRenderLoop(); hud.dispose(); deck.dispose(); scene.dispose(); engine.dispose();
   }
   return { scene,camera,engine,game,hud,deck,showHud,dispose };
 }

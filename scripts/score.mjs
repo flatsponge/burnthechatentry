@@ -4,7 +4,7 @@
  */
 export function score(duration, rate = 48000) {
   const output = new Float32Array(rate * duration * 2);
-  const tau = 2 * Math.PI, beat = duration < 50 ? .452 : .6;
+  const tau = 2 * Math.PI, beat = (duration - 3.35) / 92;
   function play(at, length, gain, pan, sample) {
     const start = Math.round(at * rate), count = Math.round(length * rate);
     const l = Math.sqrt(1 - pan), r = Math.sqrt(1 + pan);

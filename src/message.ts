@@ -8,6 +8,7 @@ import {
   type RendererTree, type RendererView, type ToolProviderInput
 } from "@openuidev/lang-core/runtime";
 import { babylonLibrary, type BabylonLibrary } from "./library.js";
+import { openuiCompatibilityId } from "./react-lang/schema.js";
 
 export interface MessageOptions extends RendererCallbacks {
   library?: BabylonLibrary;
@@ -32,7 +33,7 @@ export interface Frame extends RendererTree {
 export type Listener = (frame: Frame) => void;
 type Field = { node: ElementNode; form?: string };
 const fieldKey = (node: ElementNode, form?: string) => JSON.stringify([form, node.props.name]);
-const fieldTypes = new Set(["input", "slider", "radio", "checkbox"]);
+const fieldTypes = new Set(["input", "slider", "radio", "checkbox", "select"]);
 
 /** Visit only evaluated components. A string that looks like a component is just a string. */
 export function walk(value: unknown, visit: (node: ElementNode) => void): void {
@@ -83,6 +84,7 @@ export class OpenUIMessage {
   private partialId?: string;
   private origins?: ReturnType<typeof dataSources>;
   private inputErrors = new Map<string, string>();
+  private uiValues = new Map<string, unknown>();
   private scopes = new Map<string, Field>();
   private sinks = new Set<Listener>();
   private errors: OpenUIError[] = [];
@@ -93,7 +95,7 @@ export class OpenUIMessage {
     this.initialize();
   }
 
-  private initialize() {
+  private initialize(initialState = this.options.initialState) {
     const tools = this.options.tools;
     // A generated name must never dispatch an inherited JS method on a tool map.
     const provider: ToolProviderInput = tools && typeof tools.callTool === "function"
@@ -117,7 +119,7 @@ export class OpenUIMessage {
     this.runtime = createRendererRuntime({
       library: this.library,
       // Restore only once; later streaming defaults cannot overwrite a user's edit.
-      initialState: () => first ? this.options.initialState : undefined,
+      initialState: () => first ? initialState : undefined,
       toolProvider: () => provider,
       callbacks: () => callbacks
     });
@@ -150,7 +152,7 @@ export class OpenUIMessage {
   }
 
   /** Start another independent message, retaining attached surfaces, not state or tools in flight. */
-  reset() {
+  reset(initialState?: Record<string, unknown>) {
     this.generation++;
     if (this.disposed) throw new Error("Message disposed");
     this.release();
@@ -159,8 +161,9 @@ export class OpenUIMessage {
     this.text = "";
     this.active = true;
     this.inputErrors.clear();
+    this.uiValues.clear();
     this.errors = [];
-    this.initialize();
+    this.initialize(initialState);
   }
 
   push(chunk: string) {
@@ -277,7 +280,8 @@ export class OpenUIMessage {
     const { view } = this;
     const kind = this.library.components[node.typeName]?.component;
     return resolveStateField(
-      String(node.props.name), node.props.value, view.store, view.evaluationContext,
+      kind === "modal" ? "open" : String(node.props.name), kind === "modal" ? node.props.open : node.props.value,
+      view.store, view.evaluationContext,
       name => view.getFieldValue(form, name),
       (name, next) => view.setFieldValue(form, kind, name, next)
     );
@@ -287,6 +291,22 @@ export class OpenUIMessage {
     if (this.disposed || !this.members.has(node)) return;
     this.inputErrors.delete(fieldKey(node, form));
     this.field(node, form).setValue(value);
+    this.invalidate();
+  }
+
+  /** Presentation state, shared across surfaces; never serialized or sent to policy tools. */
+  uiState(key: string) { return this.uiValues.get(key); }
+
+  setUiState(key: string, value: unknown) {
+    if (this.disposed || value === this.uiValues.get(key)) return;
+    if (key.startsWith("select:") && value === true) {
+      for (const previous of this.uiValues.keys()) if (previous.startsWith("select:")) this.uiValues.delete(previous);
+    }
+    if (value === undefined) this.uiValues.delete(key);
+    else {
+      this.uiValues.set(key, value);
+      if (this.uiValues.size > 256) this.uiValues.delete(this.uiValues.keys().next().value!);
+    }
     this.invalidate();
   }
 
@@ -338,7 +358,12 @@ export class OpenUIMessage {
 
   async press(node: ElementNode, form?: string) {
     if (!this.canPress(node)) return;
-    if (form) {
+    const standard = this.library.id === openuiCompatibilityId;
+    const steps = (node.props.action as ActionPlan | undefined)?.steps;
+    const validating = !standard || ((node.props.variant == null || node.props.variant === "primary")
+      && (!steps || steps.some(s => s.type === "continue_conversation" || s.type === "custom_action"
+        || (s.type === "run" && s.refType === "mutation"))));
+    if (form && validating) {
       let valid = true;
       for (const [key, field] of this.scopes) {
         if (field.form !== form) continue;

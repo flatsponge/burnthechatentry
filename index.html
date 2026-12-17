@@ -28,6 +28,16 @@
         <button data-source="select" aria-pressed="false">No timer</button>
         <button data-source="ship" aria-pressed="false">Ship it</button>
       </nav>
+      <form class="live" id="live" hidden aria-label="Generate new OpenUI from a local model">
+        <label for="ask">Ask for different controls <span id="live-model"></span></label>
+        <textarea id="ask" rows="2" maxlength="460" placeholder="Describe the keys you want on this cabinet."></textarea>
+        <div class="live-buttons">
+          <button type="submit" id="generate" class="primary">Generate</button>
+          <button type="button" id="revise">Edit current</button>
+          <button type="button" id="stop-live" hidden>Stop</button>
+          <span id="live-status" role="status"></span>
+        </div>
+      </form>
       <div class="editor">
         <div class="ribbon">
           <span id="origin">Local fixture</span>
@@ -48,7 +58,7 @@
         <button id="hud" aria-pressed="false" title="Project the same OpenUI message on a Babylon HUD">HUD</button>
       </div>
       <p class="help" id="diagnostic">Edit a label or action, then press Patch to keep your state.</p>
-      <a href="./switchyard.html">Switchyard · form and chart examples</a>
+      <div class="examples"><a href="./recipes.html">Official OpenUI recipes</a><a href="./switchyard.html">Switchyard archive</a></div>
     </section>
   </main>
   <script type="module" src="/demo/crane/main.ts"></script>

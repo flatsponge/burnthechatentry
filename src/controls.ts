@@ -37,6 +37,7 @@ export class ControlTree {
   private live = new Map<string, RecordEntry>();
   private writing = false;
   private keyboard = true;
+  private returnSelectFocus?: string;
   onFocus?: (record: NativeRecord) => void;
   set keyboardEnabled(value: boolean) {
     if (this.keyboard === value) return;
@@ -69,10 +70,30 @@ export class ControlTree {
         for (const child of b.children) visit(child, entry.control as Container, path, x + b.x, y + b.y);
       };
       if (root.height > 0) visit(root, this.parent, "", 0, 0);
+
+      // Preserve keyboard ownership when a selection closes, without stealing focus
+      // from another projection, a field being edited, or the source editor.
+      const host = this.parent.host;
+      const previousFocus = [...this.live.values()].find(record => record.control === host?.focusedControl);
+      const lostFocus = Boolean(previousFocus && !next.has(previousFocus.path));
+      const select = this.returnSelectFocus ?? (lostFocus ? previousFocus?.box.selectScope : undefined);
+      if (lostFocus && host) host.focusedControl = null;
       // Remove leaves first. Disposing a container recursively before its descendants can
       // otherwise release the same focus/capture target more than once.
       for (const [key, old] of [...this.live].reverse()) if (!next.has(key)) old.control.dispose();
       this.live = next;
+      this.returnSelectFocus = undefined;
+      const trigger = select && [...next.values()].find(record => record.box.selectScope === select && record.box.selectRole === "trigger");
+      if (trigger && this.keyboard && (lostFocus || !host?.focusedControl || host.focusedControl === previousFocus?.control)) {
+        host?.moveFocusToControl(trigger.control);
+      } else if (lostFocus && this.keyboard) {
+        const scopeChanged = previousFocus!.path.startsWith("/%24modal-surface:") !==
+          [...next.keys()].some(path => path.startsWith("/%24modal-surface:"));
+        if (scopeChanged) {
+          const first = [...next.values()].find(record => record.control.tabIndex >= 0);
+          if (first) host?.moveFocusToControl(first.control);
+        }
+      }
     } finally { this.writing = false; }
   }
 
@@ -83,6 +104,12 @@ export class ControlTree {
       if (this.writing) return;
       const b = entry.box;
       if (b.node) this.message.change(b.node, next, b.form);
+    };
+    const press = () => {
+      const b = entry.box;
+      if (!b.active) return;
+      if (b.selectRole === "option") this.returnSelectFocus = b.selectScope;
+      b.invoke?.();
     };
     switch (box.kind) {
       case "text": c = new TextBlock(name); c.isHitTestVisible = false; break;
@@ -96,7 +123,7 @@ export class ControlTree {
       case "line": c = new Line(name); break;
       case "button":
         c = Button.CreateSimpleButton(name, "");
-        c.onPointerClickObservable.add(() => { if (entry.box.active) entry.box.invoke?.(); });
+        c.onPointerClickObservable.add(press);
         break;
       case "input":
       case "password":
@@ -124,10 +151,28 @@ export class ControlTree {
     c.onBlurObservable.add(() => { c.shadowBlur = 0; });
     c.onKeyboardEventProcessedObservable.add(e => {
       const b = entry.box;
-      if (!this.keyboard || b.active === false || c instanceof InputText) return;
+
+      if (!this.keyboard || b.active === false) return;
+      if (e.key === "Escape" && b.escape) {
+        this.returnSelectFocus = b.selectScope;
+        b.escape(); e.preventDefault(); return;
+      }
+      if (c instanceof InputText) return;
+      if (b.selectScope && ["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+        const options = [...this.live.values()].filter(record => record.box.selectScope === b.selectScope && record.box.selectRole === "option");
+        if (!options.length && b.selectRole === "trigger") press();
+        else if (options.length) {
+          const i = options.findIndex(search => search === entry);
+          const n = options.length;
+          const index = e.key === "Home" ? 0 : e.key === "End" ? n - 1
+            : i < 0 ? (e.key === "ArrowUp" ? n - 1 : 0) : (i + n + (e.key === "ArrowUp" ? -1 : 1)) % n;
+          c.host?.moveFocusToControl(options[index].control);
+        }
+        e.preventDefault(); return;
+      }
       const confirm = e.key === "Enter" || e.key === " ";
       if (confirm && e.repeat) { e.preventDefault(); return; }
-      if (c instanceof Button && confirm) b.invoke?.();
+      if (c instanceof Button && confirm) press();
       else if (c instanceof RadioButton && confirm) c.isChecked = true;
       else if (c instanceof Checkbox && confirm) c.isChecked = !c.isChecked;
       else if (c instanceof Slider && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
@@ -161,7 +206,7 @@ export class ControlTree {
       const label = c.textBlock!;
       label.text = b.text!;
       label.color = b.color!;
-      label.fontSize = 15; label.fontWeight = "770"; label.fontFamily = t.font;
+      label.fontSize = b.fontSize ?? 15; label.fontWeight = "770"; label.fontFamily = t.font;
       label.textWrapping = 2;
     } else if (c instanceof Rectangle) {
       c.background = b.fill ?? ""; c.thickness = b.stroke ? 1 : 0;
@@ -181,7 +226,8 @@ export class ControlTree {
       c.fontSize = 15; c.fontFamily = t.font; c.color = t.ink; c.background = t.field;
       c.focusedColor = t.ink; c.focusedBackground = t.field;
       c.placeholderText = b.text!; c.placeholderColor = t.muted;
-      c.hoverCursor = "text";
+      c.hoverCursor = b.active === false ? "not-allowed" : "text";
+      c.isReadOnly = b.active === false;
       // Reassigning text can reset the caret and selection. Never write an echo.
       if (c.text !== b.value) c.text = String(b.value);
     } else if (c instanceof Slider) {

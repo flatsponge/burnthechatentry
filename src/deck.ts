@@ -47,12 +47,12 @@ function placeKeys(message: OpenUIMessage, width: number) {
   let fits = true;
   function take(box: Box, path = "", x = 0, y = 0) {
     path += "/" + box.id; x += box.x; y += box.y;
-    if (box.kind === "button") {
+    if (box.kind === "button" && !box.selectRole && !box.escape && message.library.components[box.node?.typeName ?? ""]?.component === "button") {
       keys.push({ box, path, x, y });
       return;
     }
     const kind = box.node && message.library.components[box.node.typeName]?.component;
-    if (box.kind !== "box" || (kind && !["card", "stack", "row"].includes(kind))) fits = false;
+    if (box.kind !== "box" || (kind && !["card", "stack", "row", "buttons"].includes(kind))) fits = false;
     for (const child of box.children) take(child, path, x, y);
   }
   take(layout(message, width));

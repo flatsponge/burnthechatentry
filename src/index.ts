@@ -5,3 +5,5 @@ export { signalTheme, type Theme, type Bounds } from "./layout.js";
 export type { NativeRecord } from "./controls.js";
 
 export { attachDeck, BabylonDeck, type DeckOptions, type DeckKey } from "./deck.js";
+
+export { openuiBabylonLibrary } from "./react-lang/schema.js";

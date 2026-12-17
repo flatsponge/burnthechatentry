@@ -26,6 +26,23 @@ go = Button("Tap", @Set($n, $n + 1))
 
 Press Tap. Replace the editor with just `go = Button("Tap", @Set($n, $n + 7))` and **Patch**. The next press gives 8, not 2. Patch `root = Card([])`: Space can no longer change the number. Run and Stream start new messages. Patch uses the official `mergeStatements` operation on completed text and preserves edits.
 
+### Ask for a different control panel (optional)
+
+You can connect a local model and type a request instead of editing source.
+**Generate** sends a new OpenUI program straight into the renderer as it arrives.
+**Edit current** displays a proposed statement patch, then applies it only when
+the complete response passes validation. A stopped, truncated, or invalid
+response leaves the prior cabinet available. No provider or model is required
+for the default install above. [Local setup, limits and evidence](docs/LIVE-MODEL.md).
+
+### Run original OpenUI recipes
+
+[Five verbatim upstream recipes](docs/OPENUI-RECIPES.md) run through the opt-in
+`openuiBabylonLibrary` using native controls on a flat panel or a Babylon mesh.
+Open `/recipes.html` to try Signup, a searchable table, analytics, shared tabs
+and ticket editing. This is a tested subset of the React library vocabulary
+without a React runtime, not a claim of full OpenUI conformance.
+
 ### Beyond buttons
 
 For a compact native chart, paste the following, choose Run and toggle HUD. Change the price with the slider. The header and chart update together.
@@ -60,7 +77,7 @@ The package name keeps backward compatibility. Pure layouts of up to six buttons
 This is a private source distribution, not a registry release. `npm run pack:lib` builds an ESM package with TypeScript declarations. From another project, with that tarball in the current folder:
 
 ```sh
-npm install --ignore-scripts ./switchyard-openui-babylon-0.1.0.tgz @babylonjs/core@9.40.0 @babylonjs/gui@9.40.0
+npm install --ignore-scripts ./switchyard-openui-babylon-0.2.0.tgz @babylonjs/core@9.40.0 @babylonjs/gui@9.40.0
 ```
 
 The app, model, fonts, browser tests and video tooling are not part of the SDK. In an existing Babylon scene with an active camera and a visible, front-facing plane:
@@ -132,12 +149,14 @@ A prompt is not a permission boundary. Set `authorizeTool` to reject computed na
 npm run build
 npm test
 npm run test:prefix
+npm run check:package
 npx playwright install chromium
 npm run test:browser
+npm run test:live-transport # synthetic SSE failures; no model required
 ```
 
 Have a compatible Chromium already? Instead of downloading it, run `CHROMIUM_EXECUTABLE=/absolute/path/to/chromium npm run test:browser`. Browser tests serve the compiled `site/` over loopback and write screenshots to `.test-results/`. `npm run preview` opens the production build manually.
 
-**94 Node tests**: 59 upstream language/validation cases, 12 upstream interaction cases through two native control trees, 16 Switchyard checks and 7 deck/host regressions. The separate prefix suite compares retained vs. clean native records at 9,912 positions across 69 source texts, not 9,912 independent spec tests. The browser suite separately exercises actual pointer picking, focus, edits, tool calls, validation, keyboard, mobile emulation and WebGL failure. See [coverage, implementation and limitations](docs/SPEC.md) for what these results do and do not establish.
+**109 Node tests**: 59 upstream language/validation cases, 12 upstream interaction cases through two native control trees, 16 Switchyard checks, 7 deck/host regressions, 8 stock vocabulary checks and 7 live transport/validation checks. The separate prefix suite compares retained vs. clean native records at 9,912 positions across 69 source texts, not 9,912 independent spec tests. Browser suites exercise actual pointer picking, focus, edits, tool calls, validation, keyboard, mobile emulation and WebGL failure. A clean unrelated consumer checks the packed JavaScript and declarations, not just imports from this source tree. See [coverage, implementation and limitations](docs/SPEC.md) for what these results do and do not establish.
 
-The TypeScript package is in `src/`. Both examples, their original miniatures and six local fixtures live in `demo/`. Reproduce the 45-second browser proof with `npm run capture && npm run film` after a build, Chromium installation and FFmpeg setup. See [third-party notices](THIRD_PARTY_NOTICES.md). Original project code is private and unlicensed for public redistribution.
+The TypeScript package is in `src/`. Both examples, their original miniatures and six local fixtures live in `demo/`. Reproduce the 54-second browser proof with `npm run capture && npm run film` after a build, Chromium installation and FFmpeg setup. See [third-party notices](THIRD_PARTY_NOTICES.md). Original project code is private and unlicensed for public redistribution.
