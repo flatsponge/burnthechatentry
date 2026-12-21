@@ -1,0 +1,214 @@
+/* Catch is a coin-op cabinet, not an app dashboard. No remote fonts. */
+@layer base, layout, states, small;
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #101724;
+    color: #f7e9ce;
+    --floor: #101724;
+    --screen: #171f2d;
+    --paper: #f7e9ce;
+    --muted: #c3b9a7;
+    --ink: #171f2d;
+    --line: #444751;
+    --amber: #ffca7c;
+    --pink: #f59b98;
+    --green: #a3e6cf;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-width: 290px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .63; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible,
+  summary:focus-visible, a:focus-visible, canvas:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
+  button {
+    border: 1px solid var(--line);
+    border-radius: .45rem;
+    background: var(--screen);
+    color: var(--paper);
+  }
+  a { color: inherit; text-underline-offset: .21em; }
+}
+@layer layout {
+  .page {
+    width: min(100% - clamp(1.25rem, 5vw, 4.75rem), 76rem);
+    margin-inline: auto;
+    padding: clamp(.85rem, 2.4vw, 1.65rem) 0 max(1.2rem, env(safe-area-inset-bottom));
+  }
+  .header {
+    min-height: 2.5rem;
+    margin-block-end: .6rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .wordmark {
+    margin: 0; min-width: 0;
+    font: 850 clamp(1.25rem, 2.3vw, 2.06rem)/1 "Aptos Display", "Arial Narrow", "Helvetica Neue", sans-serif;
+    letter-spacing: -.055em;
+  }
+  #open-settings {
+    flex: none; min-height: 2.4rem; padding: .35rem .7rem;
+    background: transparent; font-size: .79rem; font-weight: 650;
+    white-space: nowrap;
+  }
+  .stage {
+    position: relative; isolation: isolate; overflow: hidden;
+    height: clamp(25rem, 63svh, 42rem);
+    background: var(--screen);
+    border: 1px solid #625344;
+    border-radius: .68rem;
+  }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; }
+  #game:focus-visible { outline-offset: -4px; }
+  .stage-top, .stage-foot, .cue { position: absolute; z-index: 1; pointer-events: none; }
+  .stage-top {
+    inset: .95rem .95rem auto;
+    display: flex; gap: .75rem; align-items: flex-start; justify-content: space-between;
+  }
+  #ticker {
+    font-size: .8rem; line-height: 1.25; font-variant-numeric: tabular-nums;
+    border: 1px solid rgb(247 233 206 / 31%); padding: .3rem .6rem;
+    background: #141d2a; border-radius: .26rem;
+    max-width: 72%; min-height: 1.85rem; display: flex; align-items: center;
+  }
+  #sound {
+    background: #141d2a; pointer-events: auto; min-height: 2.1rem;
+    padding: .2rem .55rem; font-size: .77rem; white-space: nowrap;
+  }
+  .cue {
+    top: 50%; transform: translateY(-50%);
+    left: clamp(1.05rem, 4.6vw, 4.8rem); width: min(25vw, 21rem);
+    color: var(--paper); text-wrap: balance;
+  }
+  #cue-title {
+    margin: 0 0 .58rem;
+    font: 850 clamp(1.6rem, 3.25vw, 3.25rem)/.96 "Aptos Display", "Arial Narrow", "Helvetica Neue", sans-serif;
+    letter-spacing: -.06em;
+  }
+  #cue-detail {
+    margin: 0 0 1.12rem;
+    font-size: clamp(.82rem, 1.16vw, 1.03rem);
+    line-height: 1.38; font-weight: 530;
+  }
+  #start, #ask, #save-key {
+    background: var(--amber); color: var(--ink); border-color: #bf8855;
+    min-height: 2.66rem; padding: .54rem .95rem; font-weight: 750;
+  }
+  #start { pointer-events: auto; min-width: 6.5rem; box-shadow: 0 2px 0 #89603f; }
+  .stage-foot {
+    inset: auto .95rem .86rem; display: flex; align-items: flex-end;
+    justify-content: space-between; gap: .85rem;
+    line-height: 1.35; font-size: .82rem;
+    text-shadow: 0 1px 5px #151c29, 0 1px 2px #151c29;
+  }
+  .stage-foot > p { margin: 0; }
+  .keyboard-controls {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center;
+    gap: .3rem .65rem; color: var(--muted); white-space: nowrap;
+  }
+  .keyboard-controls button, .stage-foot button {
+    pointer-events: auto; min-height: 2.15rem; padding: .35rem .65rem;
+  }
+  kbd {
+    padding: .1rem .27rem; border: 1px solid #69677a; border-bottom-width: 2px;
+    background: #19212e; color: var(--paper); border-radius: .24rem; font: .78rem ui-monospace, monospace;
+  }
+  .console { padding: .82rem 0 .52rem; }
+  #request { margin: 0; }
+  .composer { display: flex; align-items: stretch; gap: .48rem; }
+  #instruction, #api-key, #model {
+    border: 1px solid #63636a; border-radius: .45rem;
+    background: #1d2634; line-height: 1.3; padding: .59rem .75rem;
+  }
+  #instruction { flex: 1; min-width: 0; min-height: 2.66rem; }
+  #instruction::placeholder, #api-key::placeholder { color: #bfb9ad; opacity: 1; }
+  #instruction:is(textarea) { display: block; resize: vertical; }
+  #ask, #stop-request { flex: none; }
+  #stop-request { padding: .35rem .72rem; color: var(--pink); }
+  .quiet {
+    display: flex; align-items: center; flex-wrap: wrap;
+    justify-content: space-between; gap: .25rem .8rem; min-height: 2.3rem;
+  }
+  #provider-status { min-width: 0; margin: .28rem 0; color: var(--muted); font-size: .82rem; line-height: 1.34; }
+  .wire-actions { display: flex; flex-wrap: wrap; gap: .15rem .42rem; }
+  .wire-actions > button {
+    min-height: 2.05rem; padding: .2rem .45rem; background: transparent;
+    border-color: transparent; color: var(--muted); font-size: .78rem; white-space: nowrap;
+  }
+  .wire-actions > #clear-wiring { color: var(--pink); }
+  .wire-actions > #reset { color: var(--amber); }
+  #program-panel { border-top: 1px solid var(--line); padding-block: .52rem; color: var(--muted); font-size: .82rem; }
+  #program-panel > summary { cursor: pointer; padding: .23rem .12rem; }
+  #provenance { margin-inline-start: .43rem; color: var(--muted); font-size: .75rem; }
+  #code {
+    margin: .36rem 0 0; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere;
+    font: .8rem/1.48 ui-monospace, monospace; padding: .75rem; border: 1px solid var(--line);
+    border-radius: .38rem; background: var(--screen);
+  }
+  .footer { color: var(--muted); font-size: .75rem; line-height: 1.35; }
+  #provider {
+    width: min(100% - 1.5rem, 26rem); max-height: 90svh; overflow: auto;
+    background: #202a39; color: var(--paper); border: 1px solid #78654d;
+    border-radius: .65rem; box-shadow: 0 1rem 2rem rgb(0 0 0 / 28%); padding: 1.14rem;
+  }
+  #provider::backdrop { background: rgb(9 12 20 / 78%); }
+  #settings { display: grid; gap: .45rem; }
+  #settings > h2 { margin: 0; font-size: 1.4rem; letter-spacing: -.025em; }
+  #settings p { font-size: .86rem; line-height: 1.38; color: var(--muted); margin: .12rem 0 .35rem; }
+  #settings label { font-size: .83rem; font-weight: 630; }
+  #api-key, #model { width: 100%; }
+  #model { font-family: ui-monospace, monospace; font-size: .82rem; }
+  #settings-status:not(:empty) { color: var(--pink); }
+  .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+  #settings-status:empty { display: none; }
+  #close-settings, #forget-key { min-height: 2.45rem; padding: .4rem .67rem; }
+  #forget-key { color: var(--pink); }
+}
+@layer states {
+  @media (hover: hover) {
+    button:not(:disabled):hover { border-color: #a89178; }
+    #start:not(:disabled):hover, #ask:not(:disabled):hover, #save-key:not(:disabled):hover { background: #ffd899; }
+    .wire-actions > button:not(:disabled):hover { background: #1d2634; color: var(--paper); }
+  }
+  #start:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+  #sound[aria-pressed="true"] { color: var(--green); }
+  #provider-status[data-state="error"] { color: var(--pink); }
+  #provider-status[data-state="loading"] { color: var(--amber); }
+}
+@layer small {
+  @media (max-width: 760px) {
+    .stage { height: clamp(23rem, 62svh, 35rem); }
+    .cue { inset: auto 1rem 3.05rem; width: auto; transform: none; text-align: center; }
+    #cue-title { font-size: clamp(1.4rem, 5.4vw, 2.2rem); text-shadow: 0 1px 3px #101724, 0 3px 8px #101724; }
+    #cue-detail { margin-bottom: .48rem; text-shadow: 0 1px 3px #101724, 0 3px 8px #101724; }
+    #start { min-height: 2.45rem; }
+  }
+  @media (max-width: 450px) {
+    .page { width: calc(100% - 1rem); padding-top: .55rem; }
+    .header { margin-inline: .24rem; margin-block-end: .42rem; }
+    .stage { height: clamp(23rem, 62svh, 31.7rem); }
+    .stage-top { inset: .57rem .54rem auto; }
+    #ticker { font-size: .75rem; }
+    .stage-foot { inset: auto .56rem .55rem; flex-wrap: wrap; justify-content: center; gap: .1rem .4rem; text-align: center; }
+    .stage-foot > p { width: 100%; }
+    .keyboard-controls { gap: .2rem .45rem; }
+    .composer { gap: .36rem; }
+    #instruction { padding-inline: .56rem; font-size: max(16px, .87rem); }
+    #ask, #stop-request { padding-inline: .55rem; font-size: .83rem; }
+    .wire-actions { width: 100%; justify-content: space-between; gap: .1rem; }
+    .wire-actions > button, #open-settings, #sound { min-height: 2.75rem; }
+    .wire-actions > button { padding-inline: .35rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+    #start:not(:disabled):active { transform: none; }
+  }
+}

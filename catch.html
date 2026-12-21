@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Catch Your Controls</title>
+  <link rel="icon" href="data:,">
+</head>
+<body class="catch">
+  <main class="page">
+    <header class="header">
+      <h1 class="wordmark">Catch Your Controls</h1>
+      <button id="open-settings" type="button" aria-haspopup="dialog">OpenRouter</button>
+    </header>
+    <section class="stage" aria-label="Claw machine">
+      <canvas id="game" tabindex="0" aria-label="Claw machine. Use arrow keys to aim. Press 1 or 2 to use a prize that has been wired."></canvas>
+      <div class="stage-top">
+        <span id="ticker" role="status">Ready</span>
+        <button id="sound" type="button" aria-pressed="false" aria-label="Sound">Sound off</button>
+      </div>
+      <div class="cue">
+        <h2 id="cue-title">Win a toy.</h2>
+        <p id="cue-detail">Then the machine drops something it really needs.</p>
+        <button id="start" type="button">Play</button>
+      </div>
+      <div class="stage-foot">
+        <p id="guidance">Click the Grab key to start.</p>
+        <div class="keyboard-controls" id="keys" hidden aria-label="Keyboard controls"><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Aim</span><span id="key-hint" hidden><kbd>1</kbd> <kbd>2</kbd> Prizes</span><button id="release-aim" type="button" hidden>Unlock aim</button></div>
+      </div>
+    </section>
+    <section class="console" aria-label="Rewire the controls">
+      <form id="request">
+        <div class="composer">
+          <input id="instruction" type="text" aria-label="Describe a new control" placeholder="Make Capy my Grab button" autocomplete="off" disabled>
+          <button id="ask" type="submit" disabled>Rewire</button>
+          <button id="stop-request" type="button" hidden>Stop</button>
+        </div>
+      </form>
+      <div class="quiet">
+        <p id="provider-status" role="status">A prize only becomes a switch when you wire it.</p>
+        <div class="wire-actions">
+          <button id="offline-capy" type="button" hidden>Offline: Capy grabs</button>
+          <button id="offline-frog" type="button" hidden>Offline: Frog locks X</button>
+          <button id="clear-wiring" type="button" hidden>Clear</button>
+          <button id="reset" type="button" hidden>Replay</button>
+        </div>
+      </div>
+      <details id="program-panel">
+        <summary>OpenUI wiring <span id="provenance">No switches wired</span></summary>
+        <pre id="code"></pre>
+      </details>
+    </section>
+  </main>
+  <dialog id="provider" aria-labelledby="provider-title">
+    <form id="settings">
+      <h2 id="provider-title">OpenRouter</h2>
+      <p>Your key stays in this tab. The model sees your request and the names of the prizes. Offline wiring doesn’t need a key.</p>
+      <label for="api-key">API key</label>
+      <input id="api-key" type="password" placeholder="sk-or-…" autocomplete="off" spellcheck="false">
+      <label for="model">Free model</label>
+      <input id="model" type="text" value="openrouter/free" autocomplete="off" spellcheck="false">
+      <p id="settings-status" role="status"></p>
+      <div class="dialog-actions">
+        <button id="save-key" type="submit">Use key</button>
+        <button id="close-settings" type="button">Cancel</button>
+        <button id="forget-key" type="button" hidden>Forget key</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./demo/catch/main.ts"></script>
+</body>
+</html>
