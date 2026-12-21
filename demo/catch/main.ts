@@ -249,7 +249,7 @@ function paint(){
     text(ticker,game.targeted?"Lined up":"Grab key lost");
     if(game.receipt)text(hint,game.receipt);
     else if(!selected)text(hint,"Make a prize do Grab.");
-    else text(hint,game.targeted?"Press your Grab prize.":"Click the bin or use arrows to aim.");
+    else text(hint,game.targeted?"Press your Grab prize.":"Click the gold key or use arrows to aim.");
   }else if(phase==="grab"){
     text(ticker,keyState==="carried"?"Got the key!":"Claw moving");
     text(hint,"");

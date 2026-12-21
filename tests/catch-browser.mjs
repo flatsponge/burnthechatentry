@@ -34,7 +34,7 @@ await mkdir(output, { recursive: true });
 let server, browser, page;
 try {
   server = await preview({
-    configFile: false, build: { outDir: "site" },
+    configFile: false, build: { outDir: "site-catch" },
     preview: { host: "127.0.0.1", port: 4367, strictPort: true }
   });
   const url = new URL("catch.html?test=1", server.resolvedUrls.local[0]);
@@ -184,7 +184,7 @@ try {
   if (await release.isVisible()) await release.click();
   await page.locator("#offline-capy").click();
   assert.match(await page.locator("#provenance").innerText(), /offline/i);
-  await clickAt("target");
+  await clickAt("key");
   s = await state();
   assert.ok(s.targeted, "Real pointer must move the aim over the key");
   await clickAt("capy");
@@ -209,7 +209,7 @@ try {
   await narrow.waitForFunction(() => window.__catchQA.snapshot().phase === "rewire");
   await narrow.locator("#offline-capy").tap();
   const mobilePoints = await narrow.evaluate(() => window.__catchQA.points());
-  await narrow.touchscreen.tap(mobilePoints.target.x, mobilePoints.target.y);
+  await narrow.touchscreen.tap(mobilePoints.key.x, mobilePoints.key.y);
   assert.equal(await narrow.evaluate(() => window.__catchQA.snapshot().targeted), true);
   await narrow.touchscreen.tap(mobilePoints.capy.x, mobilePoints.capy.y);
   await narrow.waitForFunction(() => window.__catchQA.snapshot().phase === "restored");

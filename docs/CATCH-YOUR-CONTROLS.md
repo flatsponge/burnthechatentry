@@ -44,3 +44,44 @@ events and physical timing run in the browser, not through the provider.
 
 References: [OpenRouter's SSE streaming guide](https://openrouter.ai/docs/api/reference/streaming)
 and [provider pricing and data-collection routing controls](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+## Build and play locally
+
+From this branch with Node 22.12+:
+
+```sh
+npm ci
+npm exec -- vite --config vite.catch.config.ts
+```
+
+Open `/catch.html` on the local Vite URL. Select **Play** or the brass
+**Grab** key, watch Capy arrive, then wait for the loose key to land in the
+bin. Use the **Offline: Capy grabs** example to play immediately; click
+the loose key to aim and the actual Capy plush to lower the claw. To see the
+wiring change, use **Offline: Frog locks X** and press Frog instead. Removing
+the wiring makes both plushes inert. Keyboard: focus the canvas, then use
+Space to start, arrow keys to aim, 1 for Capy and 2 for Frog. The numbered
+keys do nothing without that prize's binding. A miss does not move the key.
+
+For a standalone static build:
+
+```sh
+npm exec -- vite build --config vite.catch.config.ts
+npm exec -- vite preview --config vite.catch.config.ts
+```
+
+Serve `site-catch/` with any static HTTPS host and open `catch.html`. This
+build has no independent backend, local model, startup service or server
+API keys. The Renderer build still uses `vite.config.ts` and `site/`.
+Play and display work offline after initially loading the assets; live
+requests require an internet connection and your own OpenRouter key.
+
+```sh
+npm run check
+npm test
+node tests/catch-browser.mjs  # Playwright Chromium must already be available
+```
+
+The automated transport tests inject synthetic OpenRouter responses. They
+are not claims about provider availability, model accuracy, hardware FPS
+or touch testing on a physical phone.

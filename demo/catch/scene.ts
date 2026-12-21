@@ -1,5 +1,6 @@
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import { CreatePickingRay, PickWithRay } from "@babylonjs/core/Culling/ray.core.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -291,10 +292,13 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
     }
     scene.render();
   }
-  function world(e:PointerEvent){return scene.createPickingRay(e.offsetX,e.offsetY,ID,cam);}
+  function world(e:PointerEvent){
+    const r=canvas.getBoundingClientRect();
+    return CreatePickingRay(scene,e.clientX-r.left,e.clientY-r.top,ID,cam);
+  }
   function pick(e:PointerEvent):Pick|undefined{
     const ray=world(e);
-    const target=scene.pickWithRay(ray,m=>m===key||m===frog||m===capy);
+    const target=PickWithRay(scene,ray,m=>m===key||m===frog||m===capy);
     const hit=target?.pickedMesh;
     if(hit===capy&&game.hasCapy)return "Capy";
     if(hit===frog)return "Frog";
@@ -308,7 +312,12 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
     return undefined;
   }
   function aim(e:PointerEvent,dragging:boolean){
-    const ray=world(e), distance=ray.intersectsPlane(PLANE);
+    const ray=world(e);
+    // A click on the visible key uses that mesh's world X/Z rather than
+    // extrapolating through it to a farther point on the sloped-camera bed.
+    if(!dragging&&game.keyState==="in-bin"&&PickWithRay(scene,ray,m=>m===key)?.hit)
+      return game.aim(key.position.x,key.position.z);
+    const distance=ray.intersectsPlane(PLANE);
     if(distance==null)return false;
     const p=ray.origin.add(ray.direction.scale(distance));
     if(!dragging&&(Math.abs(p.x)>2.57||Math.abs(p.z)>1.49))return false;
