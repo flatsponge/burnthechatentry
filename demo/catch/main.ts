@@ -28,7 +28,7 @@ const soundButton=byId<HTMLButtonElement>("sound"),programCode=byId("code"),prov
 const sceneStart = performance.now();
 
 let station:Station|undefined, program:Program|undefined, wiring:"offline"|"live"|undefined;
-let model:string|null=null, gesture: undefined|{pointer:number; x:number;y:number;pick:ReturnType<Station["pick"]>; aim:boolean};
+let model:string|null=null, gesture: undefined|{pointer:number; x:number;y:number;pick:ReturnType<Station["pick"]>; aim:boolean; program?:Program};
 const nodes=new Map<Part,ElementNode>();
 const game=new CatchMachine();
 let lastPaint="";
@@ -93,7 +93,7 @@ const provider = mountProvider({
   current:()=>message.source,
   available:()=>game.canWire?PARTS:[],
   canAsk:()=>game.canWire && !!station,
-  isBusy:()=>game.busy||pending||!station,
+  isBusy:()=>game.busy||!!game.step||pending||!station,
   epoch:()=>game.epoch,
   install:(candidate:Program,source: LiveProvenance)=>install(candidate,"live",source.model)
 });
@@ -111,7 +111,7 @@ function withoutWires(){
   syncProgram([]);
 }
 function install(candidate:Program,source:"offline"|"live",providerModel:string|null=null){
-  if(!game.canWire||pending||!station)return false;
+  if(!game.canWire||pending||game.step||!station)return false;
   const old=message.source;
   message.set(candidate.source);
   if(message.frame.errors.length||message.frame.policyError||nodes.size!==candidate.keys.length||
@@ -157,7 +157,7 @@ release.addEventListener("click",()=>{game.releaseAim();paint();canvas.focus({pr
 
 async function partPress(id:Part){
   const node=nodes.get(id);
-  if(!game.canWire||!node||pending||!message.canPress(node)){
+  if(!game.canWire||!node||pending||game.step||!message.canPress(node)){
     // No original Grab fallthrough, even if a stale native event is delivered.
     return;
   }
@@ -177,7 +177,7 @@ canvas.addEventListener("pointerdown",e=>{
   const aim=!pick && game.canWire;
   if(aim && station.aim(e,false)){station.invalidate();paint();}
   if(!aim&&!pick)return;
-  gesture={pointer:e.pointerId,x:e.clientX,y:e.clientY,pick,aim};
+  gesture={pointer:e.pointerId,x:e.clientX,y:e.clientY,pick,aim,program};
   canvas.setPointerCapture(e.pointerId);
   canvas.focus({preventScroll:true});
 },listener);
@@ -194,7 +194,7 @@ canvas.addEventListener("pointermove",e=>{
 canvas.addEventListener("pointerup",e=>{
   if(!station||!gesture||e.pointerId!==gesture.pointer)return;
   const g=gesture;gesture=undefined;
-  if(g.pick&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<16&&station.pick(e)===g.pick)activate(g.pick);
+  if(g.pick && (g.pick==="slot"||g.program===program) && Math.hypot(e.clientX-g.x,e.clientY-g.y)<16 && station.pick(e)===g.pick)activate(g.pick);
 },listener);
 for(const event of ["pointercancel","lostpointercapture"] as const)canvas.addEventListener(event,()=>{gesture=undefined;},listener);
 canvas.addEventListener("keydown",e=>{

@@ -287,7 +287,7 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
       const object=id==="CoinSlot"?"COIN SLOT":"PRIZE FLAP";
       const role=b?b.binding.toUpperCase():object;
       screenLabels[id]=ink(scene,id+" plaque",[p.x,1.293,-3.09],1.43,.197,(ctx,w,h)=>{
-        print(ctx,b?object:role,w*.5,h*(b?.25:.51),h*(b?.335:.66),C.ink,w*.93,mono);
+        print(ctx,b?object:role,w*.5,h*(b ? .25 : .51),h*(b ? .335 : .66),C.ink,w*.93,mono);
         if(b) print(ctx,role,w*.5,h*.76,h*.48,"#166357",w*.92,mono);
       },0,250);
     }
