@@ -1,12 +1,12 @@
 import { askOpenRouter, FREE_MODEL, isFreeModel, isValidKey, RouterError } from "./openrouter.js";
 import {
-  asksToClearAll, bindingFingerprint, systemFor, validateProgram, PrizeProgramError, type Prize, type Program, type PrizeKey
+  asksToClearAll, bindingFingerprint, systemFor, validateProgram, HardwareProgramError, type Part, type Program, type PartKey
 } from "./program.js";
 
 export type LiveProvenance = Readonly<{ source: "live"; model: string | null }>;
 type ProviderOptions = {
   install(program: Program, provenance: LiveProvenance): void | boolean;
-  owns(): readonly Prize[];
+  available(): readonly Part[];
   current?(): string;
   isBusy(): boolean;
   canAsk?(): boolean;
@@ -109,7 +109,7 @@ export function mountProvider(options: ProviderOptions) {
     key = offered || key;
     model = next;
     closeSetup();
-    tell("OpenRouter ready. Send a request when you’re ready.");
+    tell("Key set for this tab.");
     input.focus({ preventScroll: true });
   }, use);
   for (const field of [keyField, modelField]) field.addEventListener("input", () => {
@@ -125,14 +125,14 @@ export function mountProvider(options: ProviderOptions) {
     if (options.isBusy()) { tell("Wait until the claw stops.", "error"); return; }
     const direction = input.value.trim();
     const wantsEmpty = asksToClearAll(direction);
-    if (direction.length < 3) { tell("Say which prize should do what.", "error"); input.focus(); return; }
-    const owners = [...options.owns()];
-    if (!owners.length) { tell("There are no prizes on the tray yet.", "error"); return; }
+    if (direction.length < 3) { tell("Say which part should do what.", "error"); input.focus(); return; }
+    const available = [...options.available()];
+    if (!available.length) { tell("No parts are ready to rewire.", "error"); return; }
     const source = options.current?.();
     const startEpoch = options.epoch?.();
-    let priorKeys: readonly PrizeKey[] = [];
+    let priorKeys: readonly PartKey[] = [];
     if (source) {
-      try { priorKeys = validateProgram(source, owners, { allowEmpty: true }).keys; } catch { /* No prior approved graph */ }
+      try { priorKeys = validateProgram(source, available, { allowEmpty: true }).keys; } catch { /* No prior approved graph */ }
     }
     const run = new AbortController();
     active = run;
@@ -141,7 +141,7 @@ export function mountProvider(options: ProviderOptions) {
     let receiving = false;
     try {
       const reply = await askOpenRouter({
-        key, model, instruction: direction, system: systemFor(owners, priorKeys, wantsEmpty), signal: run.signal,
+        key, model, instruction: direction, system: systemFor(available, priorKeys, wantsEmpty), signal: run.signal,
         onProgress: (n) => {
           if (!receiving && n > 0) { receiving = true; tell("Receiving the wiring…", "loading"); }
         }
@@ -151,7 +151,7 @@ export function mountProvider(options: ProviderOptions) {
         tell("The cabinet changed while the model answered. Send a fresh request.", "error");
         return;
       }
-      const program = validateProgram(reply.source, options.owns(), { allowEmpty: wantsEmpty });
+      const program = validateProgram(reply.source, options.available(), { allowEmpty: wantsEmpty });
       if (wantsEmpty && program.keys.length) {
         tell("The model didn’t clear the wiring. Use Clear to remove every switch.", "error");
         return;
@@ -161,10 +161,10 @@ export function mountProvider(options: ProviderOptions) {
         return;
       }
       const changed = bindingFingerprint(program.keys) !== bindingFingerprint(priorKeys);
-      tell(!program.keys.length ? "Wires removed. Both prizes are inert." :
-        changed ? "Rewired. Click the prize you just bound." : "OpenRouter returned the same bindings.");
+      tell(!program.keys.length ? "Wires removed. Both parts are inert." :
+        changed ? "Rewired. Click a wired part." : "OpenRouter returned the same bindings.");
     } catch (e) {
-      tell(e instanceof RouterError || e instanceof PrizeProgramError ? e.message :
+      tell(e instanceof RouterError || e instanceof HardwareProgramError ? e.message :
         "Couldn’t apply the answer. Your controls are unchanged.", "error");
     } finally {
       if (active === run) active = undefined;

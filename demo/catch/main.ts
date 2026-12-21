@@ -4,8 +4,8 @@ import "./style.css";
 import { type ElementNode } from "@openuidev/lang-core";
 import { OpenUIMessage, walk } from "../../src/message.js";
 import {
-  EMPTY_PROGRAM, OFFLINE_CAPY, OFFLINE_FROG, prizeLibrary, validateProgram,
-  type Prize, type Program, type PrizeKey
+  EMPTY_PROGRAM, OFFLINE_BRAKE, OFFLINE_RECOVERY, OFFLINE_PEDAL, PARTS, partLibrary, validateProgram,
+  type Part, type Program, type PartKey
 } from "./program.js";
 import { mountProvider, type LiveProvenance } from "./provider-ui.js";
 import { CatchMachine, type Signal } from "./machine.js";
@@ -21,7 +21,7 @@ const stage=canvas.closest<HTMLElement>(".stage")!;
 const cue=stage.querySelector<HTMLElement>(".cue")!;
 const title=byId("cue-title"),detail=byId("cue-detail"), ticker=byId("ticker"), hint=byId("guidance");
 const status=byId("provider-status"), instructions=byId<HTMLInputElement>("instruction");
-const start=byId<HTMLButtonElement>("start"), capySample=byId<HTMLButtonElement>("offline-capy"), frogSample=byId<HTMLButtonElement>("offline-frog");
+const start=byId<HTMLButtonElement>("start"), brakeSample=byId<HTMLButtonElement>("offline-brake"), rescueSample=byId<HTMLButtonElement>("offline-rescue"), pedalSample=byId<HTMLButtonElement>("offline-pedal");
 const clear=byId<HTMLButtonElement>("clear-wiring"),reset=byId<HTMLButtonElement>("reset");
 const release=byId<HTMLButtonElement>("release-aim"),keys=byId("keys"), keyHint=byId("key-hint");
 const soundButton=byId<HTMLButtonElement>("sound"),programCode=byId("code"),provenance=byId("provenance");
@@ -29,7 +29,7 @@ const sceneStart = performance.now();
 
 let station:Station|undefined, program:Program|undefined, wiring:"offline"|"live"|undefined;
 let model:string|null=null, gesture: undefined|{pointer:number; x:number;y:number;pick:ReturnType<Station["pick"]>; aim:boolean};
-const nodes=new Map<Prize,ElementNode>();
+const nodes=new Map<Part,ElementNode>();
 const game=new CatchMachine();
 let lastPaint="";
 let pending=false, audio:AudioContext|undefined, audible=false;
@@ -43,10 +43,11 @@ function text(element:HTMLElement,next:string){if(element.textContent!==next)ele
 
 const sounds: Record<Signal, readonly [number,number,number][]> = {
   coin:[[.0,534,.07],[.073,830,.13]],
-  capy:[[.0,478,.08],[.085,672,.10],[.182,928,.21]],
   spring:[[.0,210,.17],[.13,147,.13],[.28,89,.09]],
   clank:[[.0,315,.12],[.04,124,.19]],
-  lock:[[.0,375,.077],[.04,580,.13]],
+  brake:[[.0,252,.085],[.06,180,.071]],
+  release:[[.0,290,.074],[.032,420,.11]],
+  pedal:[[.0,410,.055],[.036,548,.10]],
   claw:[[.0,168,.10],[.071,208,.16]],
   miss:[[.0,275,.09],[.091,171,.17]],
   catch:[[.0,760,.09],[.078,1020,.14]],
@@ -72,17 +73,17 @@ soundButton.addEventListener("click",async()=>{
   try{
     audio ??= new AudioContext();
     await audio.resume();audible=true;soundButton.setAttribute("aria-pressed","true");text(soundButton,"Sound on");
-    playSound("lock");
+    playSound("release");
   }catch{tell("Sound isn’t available in this browser.","error");}
 },listener);
 game.onSignal=(signal)=>{playSound(signal);station?.invalidate();};
 
-const message=new OpenUIMessage({library:prizeLibrary,tools:game.tools,authorizeTool:game.authorize});
+const message=new OpenUIMessage({library:partLibrary,tools:game.tools,authorizeTool:game.authorize});
 function reconcile(){
   nodes.clear();
   walk(message.frame.root,(node)=>{
-    const id=node.props.toyId;
-    if(node.typeName==="PrizeKey"&&(id==="Capy"||id==="Frog"))nodes.set(id,node);
+    const id=node.props.partId;
+    if(node.typeName==="PartKey"&&(id==="CoinSlot"||id==="PrizeFlap"))nodes.set(id,node);
   });
 }
 const dropListener=message.subscribe(reconcile);
@@ -90,14 +91,14 @@ message.set(EMPTY_PROGRAM);
 
 const provider = mountProvider({
   current:()=>message.source,
-  owns:()=>game.owns(),
+  available:()=>game.canWire?PARTS:[],
   canAsk:()=>game.canWire && !!station,
   isBusy:()=>game.busy||pending||!station,
   epoch:()=>game.epoch,
   install:(candidate:Program,source: LiveProvenance)=>install(candidate,"live",source.model)
 });
 
-function syncProgram(controls: readonly PrizeKey[]){
+function syncProgram(controls: readonly PartKey[]){
   text(programCode,message.source);
   text(provenance,
     wiring==="live"?"OpenRouter · "+(model||"model not reported"):
@@ -114,7 +115,7 @@ function install(candidate:Program,source:"offline"|"live",providerModel:string|
   const old=message.source;
   message.set(candidate.source);
   if(message.frame.errors.length||message.frame.policyError||nodes.size!==candidate.keys.length||
-     candidate.keys.some(k=>!nodes.has(k.toyId))){
+     candidate.keys.some(k=>!nodes.has(k.partId))){
     message.set(old);
     tell("The OpenUI program couldn’t be installed.","error");
     return false;
@@ -123,18 +124,19 @@ function install(candidate:Program,source:"offline"|"live",providerModel:string|
   syncProgram(candidate.keys); paint();
   return true;
 }
-function local(sample:string,prize:Prize){
+function local(sample:string,summary:string){
   provider.cancel();
-  if(install(validateProgram(sample,game.owns()),"offline")){
-    tell(prize==="Capy"?"Offline wiring loaded. Click Capy to grab.":"Offline wiring loaded. Click Frog to lock X.");
+  if(install(validateProgram(sample,PARTS),"offline")){
+    tell(summary);
     canvas.focus({preventScroll:true});
   }
 }
-capySample.addEventListener("click",()=>local(OFFLINE_CAPY,"Capy"),listener);
-frogSample.addEventListener("click",()=>local(OFFLINE_FROG,"Frog"),listener);
+brakeSample.addEventListener("click",()=>local(OFFLINE_BRAKE,"Offline wiring: coin slot grabs, flap brakes."),listener);
+rescueSample.addEventListener("click",()=>local(OFFLINE_RECOVERY,"Offline wiring: coin slot brakes, flap grabs."),listener);
+pedalSample.addEventListener("click",()=>local(OFFLINE_PEDAL,"Offline wiring: coin slot brakes, flap steps the claw."),listener);
 clear.addEventListener("click",()=>{
   if(!game.canWire||pending)return;
-  provider.cancel();withoutWires();tell("Wires removed. Both prizes are inert.");paint();
+  provider.cancel();withoutWires();tell("Wires removed. Both parts are inert.");paint();
   canvas.focus({preventScroll:true});
 },listener);
 
@@ -146,27 +148,27 @@ function begin(){
 function restart(){
   if(!station)return;
   provider.cancel();gesture=undefined;pending=false;
-  game.reset();withoutWires();tell("A prize only becomes a switch when you wire it.");
+  game.reset();withoutWires();tell("Nothing takes over until you rewire a part.");
   station.invalidate();paint();
 }
 start.addEventListener("click",begin,listener);
 reset.addEventListener("click",restart,listener);
-release.addEventListener("click",()=>{game.unlock();paint();canvas.focus({preventScroll:true});},listener);
+release.addEventListener("click",()=>{game.releaseAim();paint();canvas.focus({preventScroll:true});},listener);
 
-async function prizePress(prize:Prize){
-  const node=nodes.get(prize);
+async function partPress(id:Part){
+  const node=nodes.get(id);
   if(!game.canWire||!node||pending||!message.canPress(node)){
     // No original Grab fallthrough, even if a stale native event is delivered.
     return;
   }
-  pending=true;station?.tap(prize);station?.invalidate();paint();
+  pending=true;station?.tap(id);station?.invalidate();paint();
   try{await message.press(node);}
-  catch{tell("That prize couldn’t fire its assigned switch.","error");}
+  catch{tell("That part couldn't fire its assigned action.","error");}
   finally{pending=false;paint();}
 }
 function activate(pick:ReturnType<Station["pick"]>){
   if(pick==="slot"){if(game.phase==="ready"||game.phase==="restored")begin();}
-  else if(pick)void prizePress(pick);
+  else if(pick)void partPress(pick);
 }
 
 canvas.addEventListener("pointerdown",e=>{
@@ -200,7 +202,7 @@ canvas.addEventListener("keydown",e=>{
   const key=e.key;
   if(key==="1"||key==="2"){
     if(!game.canWire)return;
-    e.preventDefault();if(!e.repeat)void prizePress(key==="1"?"Capy":"Frog");return;
+    e.preventDefault();if(!e.repeat)void partPress(key==="1"?"CoinSlot":"PrizeFlap");return;
   }
   if(key===" "||key==="Enter"){
     e.preventDefault();if(!e.repeat && (game.phase==="ready"||game.phase==="restored"))begin();
@@ -217,21 +219,21 @@ canvas.addEventListener("keydown",e=>{
 },listener);
 
 function paint(){
-  const phase=game.phase, keyState=game.keyState, selected=!!program?.keys.length;
+  const phase=game.phase,keyState=game.keyState, selected=!!program?.keys.length;
   const grab=program?.keys.find(key=>key.binding==="grab");
-  const signature=[phase,keyState,game.hasCapy,selected,grab?.toyId,game.targeted,game.receipt,game.locked.x,game.locked.depth,!!station].join("|");
+  const partName=grab?.partId==="CoinSlot"?"the coin slot":"the prize flap";
+  const signature=[phase,keyState,selected,grab?.partId,game.targeted,game.receipt,game.scanReason,!!station].join("|");
   if(lastPaint===signature)return;lastPaint=signature;
   stage.dataset.phase=phase;
   provider.refresh();
   const playing=phase!=="ready";
   reset.hidden=!station||!playing;
   start.hidden=phase!=="ready" && phase!=="restored";
-  text(start,phase==="restored"?"Play again":"Play");
+  text(start,phase==="restored"?"Play again":"Start");
   keys.hidden=!game.canWire;
-  release.hidden=!game.canWire||(!game.locked.x&&!game.locked.depth);
+  release.hidden=!game.canWire||game.scanReason!=="aim";
   keyHint.hidden=!selected;
-  capySample.hidden=!game.canWire;
-  frogSample.hidden=!game.canWire;
+  brakeSample.hidden=pedalSample.hidden=rescueSample.hidden=!game.canWire;
   clear.hidden=!game.canWire||!selected;
   cue.hidden=phase!=="ready" && phase!=="restored";
   if(!station){
@@ -241,24 +243,24 @@ function paint(){
     start.hidden=true;return;
   }
   if(phase==="ready"){
-    text(title,"Win a toy.");
-    text(detail,"Then the machine drops something it really needs.");
-    text(ticker,"Ready");text(hint,"Click Grab or press Play.");
-  }else if(phase==="reward"){
-    text(ticker,keyState==="falling"||keyState==="in-bin"?"Grab fell into the bin":"Prize on the way");
-    text(hint,keyState==="falling"||keyState==="in-bin"?"That was the only Grab switch.":"");
+    text(title,"Catch the broken switch.");
+    text(detail,"The machine is about to lose its only Grab key.");
+    text(ticker,"Ready");text(hint,"Click Grab or press Start.");
+  }else if(phase==="loss"){
+    text(ticker,keyState==="seated"?"Powering on":"Grab fell into the bin");
+    text(hint,"");
   }else if(phase==="rewire"){
-    text(ticker,game.targeted?"Lined up":"Grab key lost");
+    text(ticker,game.targeted?"Lined up":game.braked?"Brake on":"Rail sweeping");
     if(game.receipt)text(hint,game.receipt);
-    else if(!grab)text(hint,selected?"No Grab switch in this wiring.":"Make a prize do Grab.");
-    else text(hint,game.targeted?"Press "+grab.toyId+" to grab.":"Click the gold key or use arrows to aim.");
+    else if(!grab)text(hint,selected?"No Grab on this circuit.":"Give the slot or flap a new job.");
+    else text(hint,game.targeted?"Press "+partName+" to grab.":game.braked?"Release the brake before lining up.":"Click the brass key or use arrows to aim.");
   }else if(phase==="grab"){
     text(ticker,keyState==="carried"?"Got the key!":"Claw moving");
     text(hint,"");
   }else{
     text(title,"Key restored.");
-    text(detail,"The prize became the control.");
-    text(ticker,"Saved");text(hint,"Play again with the original Grab.");
+    text(detail,"Same cabinet. Your controls.");
+    text(ticker,"Cabinet saved");text(hint,"Nothing else was replaced.");
   }
 }
 

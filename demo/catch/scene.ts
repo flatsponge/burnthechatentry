@@ -12,14 +12,13 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import { Model, TAU, type Point } from "../scene/model.js";
-import { ink, plush, print, shade } from "../crane/art.js";
-import { toys } from "../crane/machine.js";
-import { BED, SLOT, TARGET, TRAY, type CatchMachine, type Pose, type Vec } from "./machine.js";
-import type { Prize, PrizeKey } from "./program.js";
+import { ink, print, shade } from "../crane/art.js";
+import { BED, COIN, FLAP, SLOT, TARGET, type CatchMachine, type Pose, type Vec } from "./machine.js";
+import type { Part, PartKey } from "./program.js";
 
 const C = {
-  ink: "#281F31", black: "#151D29", mint: "#66D2BA", mintDark: "#327B6E", pool: "#234B51",
-  red: "#B43E3D", vermilion: "#F36C4B", dark: "#412633", linen: "#FFF0CE", gold: "#FFBC66",
+  ink: "#1C2535", black: "#151D29", mint: "#6BD9CD", mintDark: "#354F67", pool: "#23414F",
+  red: "#A7423C", vermilion: "#F36C4B", dark: "#3D2940", linen: "#FFF0CE", gold: "#FFBC66",
   bronze: "#AC6248", white: "#FFF8D6",
 } as const;
 const PLANE = new Plane(0,1,0,-BED);
@@ -27,7 +26,7 @@ const ID = Matrix.Identity();
 const tilt = Math.PI / 2;
 const manrope = "'Manrope Variable',system-ui,sans-serif";
 const mono = "'IBM Plex Mono',ui-monospace,monospace";
-type Pick = "slot" | Prize;
+type Pick = "slot" | Part;
 const rotate = (t: number) => t*TAU;
 function asVector(p: Vec) { return new Vector3(p.x,p.y,p.z); }
 
@@ -62,40 +61,54 @@ function arcade(scene: Scene) {
   box.slab([0,.80,-1.85],[1.556,.672,.203],.14,C.linen,.044);
   box.box([0,.80,-1.967],[1.262,.418,.09],C.ink);
   box.box([0,.955,-2.015],[1.3,.055,.041],C.bronze);
-  const crate=box.mesh("Tidepool repair arcade",scene);
+  const crate=box.mesh("Pier 03 repair cabinet",scene);
   const runway = new Model();
   runway.slab([0,1.306,-2.25],[5.54,.21,1.66],.243,C.red,.07,10);
   runway.slab([0,1.429,-2.268],[5.5,.075,1.66],.23,C.bronze,.026);
-  for(const p of [-1.43,1.58]){
-    runway.slab([p,1.466,-2.82],[1.36,.045,.58],.15,C.black,.009);
-    runway.slab([p,1.300,-3],[1.4,.235,.12],.051,C.linen,.02);
+  for(const p of [COIN.x,FLAP.x]){
+    runway.slab([p,1.477,-2.66],[1.67,.094,.92],.14,C.black,.023,7);
+    runway.slab([p,1.294,-3.02],[1.65,.262,.111],.043,C.linen,.024);
   }
   runway.slab([SLOT.x,1.472,SLOT.z],[1.21,.19,.81],.155,C.dark,.047,8);
   runway.slab([SLOT.x,1.565,SLOT.z],[1.03,.095,.64],.127,"#130F1C",.028,8);
   runway.mesh("Prize tray and empty Grab socket",scene);
+  ink(scene,"Brushed fascia",[0,6.865,.014],5.67,3.54,(ctx,w,h)=>{
+    ctx.fillStyle="#a66d55";ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="#b07559";ctx.lineWidth=1;
+    for(let i=0;i<130;i++){
+      const n=(i+.5)*h/130;ctx.beginPath();ctx.moveTo(0,n);ctx.lineTo(w,n);ctx.stroke();
+    }
+    ctx.strokeStyle="#f1bc86";ctx.lineWidth=2;ctx.strokeRect(w*.028,h*.058,w*.944,h*.882);
+    print(ctx,"SERIAL 006",w*.86,h*.816,h*.082,"#704750",w*.2,mono);
+  },tilt,125);
   ink(scene,"Title enamel",[0,6.525,-1.928],4.68,.64,(ctx,w,h)=>{
     ctx.fillStyle=C.ink;ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=C.bronze;ctx.lineWidth=h*.035;ctx.strokeRect(w*.008,h*.045,w*.984,h*.91);
     const white=C.white;
     print(ctx,"CATCH YOUR CONTROLS",w*.5,h*.435,h*.48,white,w*.895,manrope);
-    print(ctx,"TIDEPOOL ARCADE  /  SERVICE GAME",w*.5,h*.789,h*.168,C.gold,w*.717,mono);
+    print(ctx,"PIER 03   /   SERVICE CIRCUIT",w*.5,h*.789,h*.168,C.gold,w*.717,mono);
   },0,188);
   ink(scene,"Chute stencil",[0,.785,-2.046],1.22,.334,(ctx,w,h)=>{
     print(ctx,"PRIZE  ↓",w*.5,h*.53,h*.42,C.linen,w*.92,mono);
   });
-  ink(scene,"Backlit pool mural",[0,4.324,1.468],5.19,3.38,(ctx,w,h)=>{
+  ink(scene,"Backlit schematic",[0,4.324,1.468],5.19,3.38,(ctx,w,h)=>{
     const g=ctx.createLinearGradient(0,0,0,h);
     g.addColorStop(0,"#163444");g.addColorStop(.67,"#28636C");g.addColorStop(1,"#86AD8E");
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     ctx.fillStyle="#FFE3A0";ctx.globalAlpha=.88;
     ctx.beginPath();ctx.arc(w*.81,h*.26,h*.126,Math.PI,0);ctx.fill();
-    for(let j=0;j<7;j++){
-      ctx.strokeStyle=j%3===0?"#95CCAC":"#B4DCB2";
-      ctx.globalAlpha=.25+j*.031;ctx.lineWidth=h*.007;
-      ctx.beginPath();ctx.moveTo(-2,h*(.45+j*.084));
-      for(let i=1;i<=180;i++)ctx.lineTo(w*i/180,h*(.45+j*.084+.018*Math.sin(i*.065+j*.79)));
-      ctx.stroke();
+    for(let j=0;j<8;j++){
+      ctx.strokeStyle="#A1D9CD";ctx.globalAlpha=.18;ctx.lineWidth=Math.max(1,w/680);
+      ctx.beginPath();ctx.moveTo(w*.068,h*(.14+j*.102));ctx.lineTo(w*.931,h*(.14+j*.102));ctx.stroke();
     }
+    for(let j=0;j<15;j++){
+      ctx.strokeStyle="#B6E9D1";ctx.globalAlpha=j%4===0?.37:.16;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(w*(.071+j*.061),h*.123);ctx.lineTo(w*(.071+j*.061),h*.867);ctx.stroke();
+    }
+    ctx.globalAlpha=.68;
+    ctx.fillStyle="#C2E8DB";ctx.font="600 "+Math.round(h*.035)+"px "+mono;ctx.textAlign="left";
+    ctx.fillText("01  /  CARRIAGE TRAVEL",w*.085,h*.198);
+    ctx.fillText("02  /  CATCH BED",w*.085,h*.825);
     ctx.globalAlpha=.64;
     for(let i=0;i<25;i++){
       const x=w*(.04+((i*37)%95)/100),y=h*(.12+((i*43)%59)/100);
@@ -104,7 +117,7 @@ function arcade(scene: Scene) {
   });
   ink(scene,"Carpet contact",[.07,.009,.057],8.31,6.53,shade,tilt,90);
   ink(scene,"Carpet occlusion",[0,.017,0],6.9,5.51,shade,tilt,90);
-  const soft = new Model(), ball=["#DA7251","#F0A260","#FFDBA2","#67A8A0","#649494","#427C78"];
+  const soft = new Model(), ball=["#AD6559","#C47D66","#DCAB7A","#719298","#637F8D","#496A76"];
   for(let j=0;j<8;j++)for(let i=0;i<18;i++){
     const x=(i-8.5)*.293 + Math.sin(j*47+i*15)*.058, z=(j-3.5)*.371;
     if((x < -1.36 && z < -.59)||Math.hypot(x-TARGET.x,z-TARGET.z) < .53)continue;
@@ -194,7 +207,37 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   fill.intensity=.38;fill.diffuse=new Color3(.65,.94,1);
   arcade(scene);
   const move=gantry(scene);
-  const capy=plush(toys[0],scene); const frog=plush(toys[1],scene);
+  // The actual solid shapes below receive Babylon pointer rays. Neither path is a DOM
+  // overlay or a generic button; unbound surfaces remain physically present but inert.
+  const metal=new Model();
+  metal.slab([0,.057,0],[1.39,.24,.68],.105,"#704654",.071,9);
+  metal.slab([0,.151,0],[1.33,.16,.63],.088,C.gold,.048,9);
+  metal.slab([0,.23,0],[1.225,.041,.533],.081,"#E7A761",.011,9);
+  metal.slab([0,.259,.004],[.745,.022,.121],.040,"#211D2B",.009,8);
+  metal.box([0,.265,-.066],[.730,.015,.022],"#FFD796");
+  for(const x of [-.50,.50]){
+    metal.cylinder([x,.268,0],.064,.024,"#956452",.055,16);
+    metal.box([x,.286,0],[.071,.009,.012],"#5B4249",-.32);
+  }
+  const coin=metal.mesh("Brass coin slot",scene);
+  const pedal=new Model();
+  pedal.slab([0,0,-.055],[1.47,.097,.638],.119,C.red,.033,10);
+  pedal.slab([0,.044,-.061],[1.371,.079,.562],.090,"#DD6E5B",.019,8);
+  pedal.slab([0,.09,-.206],[1.0,.037,.093],.044,C.linen,.012,8);
+  for(const x of [-.52,.52])
+    pedal.cylinder([x,.024,.263],.058,.214,C.bronze,.058,16,0,tilt);
+  pedal.cylinder([0,.024,.255],.077,1.42,C.dark,.077,18,0,tilt);
+  const flap=pedal.mesh("Hinged coral prize flap",scene);
+  flap.setPivotPoint(new Vector3(0,0,.26));
+  const parts:Record<Part,Mesh>={CoinSlot:coin,PrizeFlap:flap};
+  const anchors:Record<Part,Vec>={CoinSlot:COIN,PrizeFlap:FLAP};
+  for(const [id,m] of Object.entries(parts) as [Part,Mesh][]){
+    const p=anchors[id];m.position.set(p.x,p.y,p.z);m.isPickable=true;
+  }
+  const copper = new Model();
+  copper.beam([-1.55,1.58,-2.13],[-.65,1.58,-2.28],.036,.022,C.bronze);
+  copper.beam([.82,1.58,-2.28],[1.57,1.58,-2.29],.036,.022,C.bronze);
+  copper.mesh("Cabinet wiring contacts",scene);
   const keyModel=new Model();
   keyModel.slab([0,.035,0],[.899,.205,.604],.124,C.ink,.039,9);
   keyModel.slab([0,.125,0],[.851,.165,.546],.116,C.gold,.038,9);
@@ -220,26 +263,33 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   const guard=new Model();
   guard.slab([TARGET.x,BED+.05,TARGET.z],[.866,.067,.709],.155,C.pool,.019);
   guard.mesh("Felt relief at lost switch",scene);
-  const capyRing=CreateTorus("Capy switch lamp",{diameter:1.04,thickness:.053,tessellation:40},scene);
-  const frogRing=CreateTorus("Frog switch lamp",{diameter:1.04,thickness:.053,tessellation:40},scene);
   const socketMat=surfaceMaterial(scene,"Wiring glow",C.mint);
-  capyRing.material=frogRing.material=socketMat;
-  const rings={Capy:capyRing,Frog:frogRing};
-  for(const item of Object.keys(rings) as Prize[]){
-    const r=rings[item],p=TRAY[item];r.isPickable=false;r.position.set(p.x,1.493,p.z+.05);r.scaling.z=.64;
+  const rings={} as Record<Part,Mesh>;
+  for(const id of ["CoinSlot","PrizeFlap"] as const){
+    const p=anchors[id], r=CreateTorus(id+" circuit lit",{diameter:1.55,thickness:.025,tessellation:40},scene);
+    rings[id]=r;r.material=socketMat;r.isPickable=false;
+    r.position.set(p.x,p.y-.047,p.z);r.scaling.z=.55;
   }
-  const screenLabels: Partial<Record<Prize,Mesh>>={};
-  let bindings=new Map<Prize,PrizeKey>();
-  function syncWires(next: readonly PrizeKey[]){
-    bindings=new Map(next.map(n=>[n.toyId,n]));
-    for(const id of ["Capy","Frog"] as const){
-      const p=TRAY[id],b=bindings.get(id);
+  const sparks: Mesh[]=[];
+  const flare=surfaceMaterial(scene,"Hot brass particles","#FFD78A");
+  for(let i=0;i<8;i++){
+    const shard=new Model();shard.ball([0,0,0],[.040,.049,.040],"#FFE3A0",6);
+    const mesh=shard.mesh("Key impact "+i,scene);mesh.material?.dispose();mesh.material=flare;mesh.setEnabled(false);sparks.push(mesh);
+  }
+  const screenLabels: Partial<Record<Part,Mesh>>={};
+  let bindings=new Map<Part,PartKey>();
+  function syncWires(next: readonly PartKey[]){
+    bindings=new Map(next.map(n=>[n.partId,n]));
+    for(const id of ["CoinSlot","PrizeFlap"] as const){
+      const p=anchors[id],b=bindings.get(id);
       const old=screenLabels[id];
       if(old){old.dispose(false,true);delete screenLabels[id];}
-      const text=b?b.label.toUpperCase():id==="Capy"?"CAPY":"FROG";
-      screenLabels[id]=ink(scene,id+" plaque",[p.x,1.29,-3.067],1.18,.175,(ctx,w,h)=>{
-        print(ctx,text,w*.5,h*.55,h*.85,b?"#196153":C.ink,w*.91,mono);
-      },0,230);
+      const object=id==="CoinSlot"?"COIN SLOT":"PRIZE FLAP";
+      const role=b?b.binding.toUpperCase():object;
+      screenLabels[id]=ink(scene,id+" plaque",[p.x,1.293,-3.09],1.43,.197,(ctx,w,h)=>{
+        print(ctx,b?object:role,w*.5,h*(b?.25:.51),h*(b?.335:.66),C.ink,w*.93,mono);
+        if(b) print(ctx,role,w*.5,h*.76,h*.48,"#166357",w*.92,mono);
+      },0,250);
     }
   }
   syncWires([]);
@@ -256,14 +306,11 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   fit();
   const resize=new ResizeObserver(()=>{fit();});
   resize.observe(canvas);
-  function place(mesh:Mesh,p:Pose,press:number){
-    mesh.position.set(p.x,p.y,p.z);
-    mesh.rotation.z=p.roll??0;mesh.rotation.y=p.yaw??0;
-    const n=p.size??1;
-    mesh.scaling.set(n*(1+.045*press),n*(1-.155*press),n*(1+.045*press));
+  function placeKey(mesh:Mesh,p:Pose){
+    mesh.position.set(p.x,p.y,p.z);mesh.rotation.z=p.roll??0;mesh.rotation.y=p.yaw??0;
   }
-  const clickAt:{toy?:Prize; until:number}={until:0};
-  function tap(id:Prize) { clickAt.toy=id;clickAt.until=performance.now()+165; }
+  const clickAt:{part?:Part; until:number}={until:0};
+  function tap(id:Part){clickAt.part=id;clickAt.until=performance.now()+240;}
   let dirty=true, startup=true, motionLast=true, hue="";
   function invalidate(){dirty=true;}
   // StandardMaterial loads shaders lazily in the small browser bundle. An idle
@@ -273,24 +320,34 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   window.addEventListener("resize",invalidate);
   const layoutDirty=new ResizeObserver(invalidate);layoutDirty.observe(canvas);
   function draw(now:number,animated:boolean) {
-    const press= Math.max(0,Math.min(1,(clickAt.until-now)/165));
-    const motion=animated||startup||press>0;
+    const fraction=Math.max(0,Math.min(1,1-(clickAt.until-now)/240));
+    const press= Math.sin(Math.PI*fraction)*(1-.28*fraction);
+    const pushed=clickAt.until>now;
+    const motion=animated||startup||pushed;
     if(!dirty&&!motion&&!motionLast)return;
     motionLast=motion;dirty=false;
     move(game.crane());
-    place(capy,game.capyPose(),clickAt.toy==="Capy"?press:0);
-    place(frog,TRAY.Frog,clickAt.toy==="Frog"?press:0);
-    place(key,game.keyPose(),0);
+    coin.position.y=COIN.y-(clickAt.part==="CoinSlot"?press*.124:0);
+    flap.rotation.x=clickAt.part==="PrizeFlap"?press*.49:0;
+    placeKey(key,game.keyPose());
     const lost=game.keyState!=="seated"&&game.keyState!=="restored";
     const aiming=game.canWire && lost;
-    capy.isPickable=game.hasCapy; frog.isPickable=true; key.isPickable=true;
-    const c=screenLabels.Capy;c?.setEnabled(game.hasCapy);
+    key.isPickable=true;
     cavity.setEnabled(lost);
-    for(const id of ["Capy","Frog"] as const)rings[id].setEnabled(aiming&&bindings.has(id));
+    for(const id of ["CoinSlot","PrizeFlap"] as const)rings[id].setEnabled(aiming&&bindings.has(id));
+    const sparkT=game.phase==="loss" ? (game.time-.91)/.31 : -1;
+    for(const [i,spark] of sparks.entries()){
+      spark.setEnabled(sparkT>=0&&sparkT<1);
+      if(spark.isEnabled()){
+        const a=i/8*TAU,n=.38+.21*(i%3);
+        spark.position.set(TARGET.x+Math.cos(a)*sparkT*n,TARGET.y+.32*Math.sin(Math.PI*sparkT)+.045,TARGET.z+Math.sin(a)*sparkT*n);
+        spark.scaling.setAll(1.05-.89*sparkT);
+      }
+    }
     ring.setEnabled(aiming);marks.setEnabled(aiming);
     if(aiming){
       ring.position.set(game.x,BED+.158,game.z); marks.position.set(game.x,BED+.160,game.z);
-      const color=game.targeted?"#B6FFD1":C.linen;
+      const color=game.targeted?"#B6FFD1":game.braked?"#FFB279":C.linen;
       if(hue!==color){ringMat.emissiveColor=Color3.FromHexString(color);hue=color;}
     }
     scene.render();
@@ -301,10 +358,10 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   }
   function pick(e:PointerEvent):Pick|undefined{
     const ray=world(e);
-    const target=PickWithRay(scene,ray,m=>m===key||m===frog||m===capy);
+    const target=PickWithRay(scene,ray,m=>m===key||m===coin||m===flap);
     const hit=target?.pickedMesh;
-    if(hit===capy&&game.hasCapy)return "Capy";
-    if(hit===frog)return "Frog";
+    if(hit===coin)return "CoinSlot";
+    if(hit===flap)return "PrizeFlap";
     if(hit===key && (game.keyState==="seated"||game.keyState==="restored"))return "slot";
     // The vacant slot is inert but must not accidentally aim through into the bin.
     if(game.canWire){
@@ -335,11 +392,11 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
       slot:project({...SLOT,y:SLOT.y+.215}),
       key:project({...game.keyPose(),y:game.keyPose().y+.188}),
       target:project({...TARGET,y:BED}),
-      capy:project({...TRAY.Capy,y:TRAY.Capy.y+.68,z:TRAY.Capy.z-.19}),
-      frog:project({...TRAY.Frog,y:TRAY.Frog.y+.65,z:TRAY.Frog.z-.19})
+      coin:project({...COIN,y:COIN.y+.25,z:COIN.z-.08}),
+      flap:project({...FLAP,y:FLAP.y+.077,z:FLAP.z-.10})
     };
   }
-  function wires(keys:readonly PrizeKey[]){syncWires(keys);invalidate();}
+  function wires(keys:readonly PartKey[]){syncWires(keys);invalidate();}
   function dispose() { resize.disconnect();layoutDirty.disconnect();window.removeEventListener("resize",invalidate);scene.dispose();engine.dispose(); }
   return {draw,engine,aim,pick,points,invalidate,wires,dispose,tap};
 }
