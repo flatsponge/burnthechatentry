@@ -1,6 +1,6 @@
 import { askOpenRouter, FREE_MODEL, isFreeModel, isValidKey, RouterError } from "./openrouter.js";
 import {
-  bindingFingerprint, systemFor, validateProgram, PrizeProgramError, type Prize, type Program, type PrizeKey
+  asksToClearAll, bindingFingerprint, systemFor, validateProgram, PrizeProgramError, type Prize, type Program, type PrizeKey
 } from "./program.js";
 
 export type LiveProvenance = Readonly<{ source: "live"; model: string | null }>;
@@ -124,6 +124,7 @@ export function mountProvider(options: ProviderOptions) {
     if (!key) { showSetup("Add a key to ask the model. Offline examples don’t need one."); return; }
     if (options.isBusy()) { tell("Wait until the claw stops.", "error"); return; }
     const direction = input.value.trim();
+    const wantsEmpty = asksToClearAll(direction);
     if (direction.length < 3) { tell("Say which prize should do what.", "error"); input.focus(); return; }
     const owners = [...options.owns()];
     if (!owners.length) { tell("There are no prizes on the tray yet.", "error"); return; }
@@ -140,7 +141,7 @@ export function mountProvider(options: ProviderOptions) {
     let receiving = false;
     try {
       const reply = await askOpenRouter({
-        key, model, instruction: direction, system: systemFor(owners, priorKeys), signal: run.signal,
+        key, model, instruction: direction, system: systemFor(owners, priorKeys, wantsEmpty), signal: run.signal,
         onProgress: (n) => {
           if (!receiving && n > 0) { receiving = true; tell("Receiving the wiring…", "loading"); }
         }
@@ -150,13 +151,18 @@ export function mountProvider(options: ProviderOptions) {
         tell("The cabinet changed while the model answered. Send a fresh request.", "error");
         return;
       }
-      const program = validateProgram(reply.source, options.owns());
+      const program = validateProgram(reply.source, options.owns(), { allowEmpty: wantsEmpty });
+      if (wantsEmpty && program.keys.length) {
+        tell("The model didn’t clear the wiring. Use Clear to remove every switch.", "error");
+        return;
+      }
       if (options.install(program, { source: "live", model: reply.model }) === false) {
         tell("The cabinet wasn’t ready to accept the wiring.", "error");
         return;
       }
       const changed = bindingFingerprint(program.keys) !== bindingFingerprint(priorKeys);
-      tell(changed ? "Rewired. Click the prize you just bound." : "OpenRouter returned the same bindings.");
+      tell(!program.keys.length ? "Wires removed. Both prizes are inert." :
+        changed ? "Rewired. Click the prize you just bound." : "OpenRouter returned the same bindings.");
     } catch (e) {
       tell(e instanceof RouterError || e instanceof PrizeProgramError ? e.message :
         "Couldn’t apply the answer. Your controls are unchanged.", "error");

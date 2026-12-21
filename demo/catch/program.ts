@@ -126,8 +126,24 @@ export const OFFLINE_FROG = [
   'lock = Mutation("align", {axis:"x"})'
 ].join("\n");
 
-export function systemFor(owns: readonly Prize[], current: readonly PrizeKey[] = []): string {
+/**
+ * A model can only remove every switch if the user made that intent explicit.
+ * Other wording remains available through the clearly labeled Clear button.
+ */
+export function asksToClearAll(instruction: string): boolean {
+  const cmd = instruction.normalize("NFKC").trim().toLowerCase()
+    .replace(/[.!?]+$/, "").replace(/\s+/g, " ")
+    .replace(/^please /, "").replace(/ please$/, "");
+  return /^(?:(?:clear|remove|delete|disconnect|erase|unwire) (?:all (?:of the )?|both |every |the )(?:prize )?(?:switch(?:es)?|binding(?:s)?|control(?:s)?|wire(?:s)?|wiring)|(?:clear|reset) (?:wiring|the wiring)|unwire (?:capy and frog|frog and capy))$/.test(cmd);
+}
+
+export function systemFor(owns: readonly Prize[], current: readonly PrizeKey[] = [], clearAll = false): string {
   const available = PRIZES.filter(id => owns.includes(id));
+  if (clearAll) return [
+    "The user explicitly requested to remove all prize switches.",
+    "Reply with just the following complete, valid OpenUI graph. No extra lines or explanation:",
+    EMPTY_PROGRAM
+  ].join("\n");
   return [
     "You are wiring the real crane controls in Catch Your Controls.",
     'The machine’s original Grab key fell into its bin. A won plush on the prize tray can become a real switch. The graph you emit replaces all previous bindings; an omitted toy will stop being a switch.',

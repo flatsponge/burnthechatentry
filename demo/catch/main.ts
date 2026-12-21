@@ -218,13 +218,15 @@ canvas.addEventListener("keydown",e=>{
 
 function paint(){
   const phase=game.phase, keyState=game.keyState, selected=!!program?.keys.length;
-  const signature=[phase,keyState,game.hasCapy,selected,game.targeted,game.receipt,game.locked.x,game.locked.depth,!!station].join("|");
+  const grab=program?.keys.find(key=>key.binding==="grab");
+  const signature=[phase,keyState,game.hasCapy,selected,grab?.toyId,game.targeted,game.receipt,game.locked.x,game.locked.depth,!!station].join("|");
   if(lastPaint===signature)return;lastPaint=signature;
   stage.dataset.phase=phase;
   provider.refresh();
   const playing=phase!=="ready";
   reset.hidden=!station||!playing;
-  start.hidden=playing;
+  start.hidden=phase!=="ready" && phase!=="restored";
+  text(start,phase==="restored"?"Play again":"Play");
   keys.hidden=!game.canWire;
   release.hidden=!game.canWire||(!game.locked.x&&!game.locked.depth);
   keyHint.hidden=!selected;
@@ -248,8 +250,8 @@ function paint(){
   }else if(phase==="rewire"){
     text(ticker,game.targeted?"Lined up":"Grab key lost");
     if(game.receipt)text(hint,game.receipt);
-    else if(!selected)text(hint,"Make a prize do Grab.");
-    else text(hint,game.targeted?"Press your Grab prize.":"Click the gold key or use arrows to aim.");
+    else if(!grab)text(hint,selected?"No Grab switch in this wiring.":"Make a prize do Grab.");
+    else text(hint,game.targeted?"Press "+grab.toyId+" to grab.":"Click the gold key or use arrows to aim.");
   }else if(phase==="grab"){
     text(ticker,keyState==="carried"?"Got the key!":"Claw moving");
     text(hint,"");
@@ -266,10 +268,14 @@ try{
   let baseline=performance.now();
   station.engine.runRenderLoop(()=>{
     if(!station)return;
-    const now=performance.now(),dt=Math.max(0,Math.min(.075,(now-baseline)/1000));
+    const now=performance.now(),dt=Math.max(0,Math.min(.7,(now-baseline)/1000));
     baseline=now;
+    if(document.hidden)return;
+    // Physics and poses are time-domain curves, not frame-dependent integration.
+    // Hold on background tab resumption, but let low frame rates keep real-time pace.
     const change=game.tick(dt);paint();station.draw(now,change);
   });
+  document.addEventListener("visibilitychange",()=>{baseline=performance.now();station?.invalidate();},listener);
   station.engine.onContextLostObservable.add(()=>tell("Rendering paused. Waiting for WebGL to recover.","error"));
   station.engine.onContextRestoredObservable.add(()=>tell("The cabinet is back."));
 }catch(e){

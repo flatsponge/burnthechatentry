@@ -171,9 +171,6 @@ function surfaceMaterial(scene:Scene,name:string,hex:string) {
   const mat=new StandardMaterial(name,scene);mat.disableLighting=true;
   mat.emissiveColor=Color3.FromHexString(hex);mat.specularColor=Color3.Black();return mat;
 }
-function roleText(which: PrizeKey["binding"]) {
-  return ({grab:"GRAB","align-x":"LOCK X","align-depth":"LOCK DEPTH"} as const)[which];
-}
 
 export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   const engine=new Engine(canvas,true,{alpha:true,premultipliedAlpha:false, stencil:false, doNotHandleContextLost:false});
@@ -182,7 +179,10 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   const scene=new Scene(engine);
   scene.clearColor=new Color4(0,0,0,0);
   scene.ambientColor=Color3.FromHexString("#373141");
+  // The host handles exactly one real, bounded ray per interaction.
   scene.skipPointerMovePicking=true;
+  scene.skipPointerDownPicking=true;
+  scene.skipPointerUpPicking=true;
   const cam=new FreeCamera("Repair bay",new Vector3(3.12,8.48,-20.3),scene);
   cam.mode=Camera.ORTHOGRAPHIC_CAMERA;cam.inputs.clear();cam.minZ=.1;cam.maxZ=62;
   cam.setTarget(new Vector3(0,3.36,.03));
@@ -236,7 +236,7 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
       const p=TRAY[id],b=bindings.get(id);
       const old=screenLabels[id];
       if(old){old.dispose(false,true);delete screenLabels[id];}
-      const text=b?roleText(b.binding):id==="Capy"?"CAPY":"FROG";
+      const text=b?b.label.toUpperCase():id==="Capy"?"CAPY":"FROG";
       screenLabels[id]=ink(scene,id+" plaque",[p.x,1.29,-3.067],1.18,.175,(ctx,w,h)=>{
         print(ctx,text,w*.5,h*.55,h*.85,b?"#196153":C.ink,w*.91,mono);
       },0,230);
@@ -264,14 +264,17 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   }
   const clickAt:{toy?:Prize; until:number}={until:0};
   function tap(id:Prize) { clickAt.toy=id;clickAt.until=performance.now()+165; }
-  let dirty=true, motionLast=true, hue="";
+  let dirty=true, startup=true, motionLast=true, hue="";
   function invalidate(){dirty=true;}
+  // StandardMaterial loads shaders lazily in the small browser bundle. An idle
+  // cabinet still draws until ready, then wakes once more for the settled frame.
+  scene.executeWhenReady(()=>{startup=false;invalidate();});
   engine.onContextRestoredObservable.add(invalidate);
   window.addEventListener("resize",invalidate);
   const layoutDirty=new ResizeObserver(invalidate);layoutDirty.observe(canvas);
   function draw(now:number,animated:boolean) {
     const press= Math.max(0,Math.min(1,(clickAt.until-now)/165));
-    const motion=animated||press>0;
+    const motion=animated||startup||press>0;
     if(!dirty&&!motion&&!motionLast)return;
     motionLast=motion;dirty=false;
     move(game.crane());

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  bindingFingerprint, validateProgram, EMPTY_PROGRAM, OFFLINE_CAPY, OFFLINE_FROG, PrizeProgramError,
+  asksToClearAll, bindingFingerprint, validateProgram, EMPTY_PROGRAM, OFFLINE_CAPY, OFFLINE_FROG, PrizeProgramError,
   prizeLibrary, systemFor
 } from "../demo/catch/program.js";
 import { OpenUIMessage, walk } from "../src/message.js";
@@ -46,6 +46,16 @@ test("no silent acceptance of unavailable, incomplete, unreferenced or dynamic p
   assert.deepEqual(validateProgram(EMPTY_PROGRAM, [], { allowEmpty:true }).keys, []);
   assert.doesNotMatch(systemFor(["Frog"]), /Available physical toy IDs \(case-sensitive\):.*Capy/);
   function OPEN(root: string) { return OFFLINE_CAPY.replace(/^root[^\n]+/, root); }
+});
+test("OpenUI can only clear every switch on an explicit whole-graph request", () => {
+  for (const positive of ["Please clear all switches.", "remove all of the prize controls", "Unwire Capy and Frog", "clear the wiring please!"])
+    assert.equal(asksToClearAll(positive), true, positive);
+  for (const negative of ["Do not clear all switches", "Clear Capy; give Frog Grab", "clear all switches except Capy", "make Frog hold depth"])
+    assert.equal(asksToClearAll(negative), false, negative);
+  assert.throws(() => validateProgram(EMPTY_PROGRAM, owned, {allowEmpty:asksToClearAll("Give Frog Grab")}), PrizeProgramError);
+  const explicit = asksToClearAll("Remove all switches");
+  assert.match(systemFor(owned, [], explicit), /root = Card\(\[\]\)/);
+  assert.deepEqual(validateProgram(EMPTY_PROGRAM, owned, {allowEmpty:explicit}).keys, []);
 });
 test("same OpenUI runtime presses distinct prize host verbs; loading or replacing graphs doesn't press anything", async () => {
   const ledger: string[] = [];
