@@ -17,7 +17,8 @@ Open the displayed address with /catch.html. To export regular static files:
 
     npm exec vite -- build --config vite.catch.config.ts
 
-The output is site-catch/, with no need for a project backend or local model
+The output is site-catch/, with identical index.html and catch.html entry pages
+and no need for a project backend or local model
 server. A WebGL-enabled browser is required.
 
 ## Try it

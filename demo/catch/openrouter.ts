@@ -1,6 +1,6 @@
 export const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 export const FREE_MODEL = "openrouter/free";
-const CAP = { source: 2000, bytes: 131_072, prompt: 220, system: 4000 } as const;
+const CAP = { source: 2000, bytes: 131_072, prompt: 220, system: 4000, completion: 1800 } as const;
 
 export const isValidKey = (value: string) => /^sk-or-[A-Za-z0-9_-]{12,242}$/.test(value);
 export const isFreeModel = (value: string) => value === FREE_MODEL ||
@@ -133,7 +133,10 @@ export async function askOpenRouter({
       body: JSON.stringify({
         model,
         stream: true,
-        max_completion_tokens: 450,
+        // OpenRouter counts reasoning as output. Preserve a small visible
+        // reply even on mandatory-reasoning models, without a paid fallback.
+        max_completion_tokens: CAP.completion,
+        reasoning: { effort: "low" },
         provider: {
           max_price: { prompt: 0, completion: 0, request: 0 },
           data_collection: "deny"

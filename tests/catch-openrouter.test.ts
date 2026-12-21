@@ -45,6 +45,8 @@ test("OpenRouter request is free-only, key confined to the Bearer header, and sp
       const body = JSON.parse(String(opts?.body));
       assert.equal(body.model, "openrouter/free");
       assert.equal(body.stream, true);
+      assert.equal(body.max_completion_tokens, 1800);
+      assert.deepEqual(body.reasoning, { effort: "low" });
       assert.deepEqual(body.provider.max_price, { prompt: 0, completion: 0, request: 0 });
       assert.equal(body.provider.data_collection, "deny");
       assert.doesNotMatch(String(opts?.body), /notARealKey/);
@@ -70,6 +72,19 @@ test("incomplete or erroneous OpenRouter streams never produce a playable progra
   for (const [wire, code] of outputs)
     await assert.rejects(askOpenRouter({ ...good, request: async () => response(wire).response }),
       (e: unknown) => e instanceof RouterError && e.code === code && !e.message.includes(key));
+});
+
+test("reasoning deltas never appear in OpenUI and cannot masquerade as a complete answer", async () => {
+  const hidden = event({model:"recursive/flint-v1.1:free", choices:[{
+    index:0,delta:{reasoning:"Thoughts only, never rendered"},finish_reason:null
+  }]});
+  const visible = "root = Card([])";
+  const real = hidden + event(packet(visible,"recursive/flint-v1.1:free")) + event(finish()) + done;
+  assert.equal((await askOpenRouter({...good, request:async()=>response(real).response})).source,visible);
+  for(const end of ["length","stop"]){
+    await assert.rejects(askOpenRouter({...good, request:async()=>response(hidden+event(finish(end))+done).response}),
+      (e:unknown)=>e instanceof RouterError&&e.code==="invalid");
+  }
 });
 
 test("preflight rejects paid routing and secret-in-prompt, provider 429 doesn't leak response, timeout cancels a held stream", async () => {

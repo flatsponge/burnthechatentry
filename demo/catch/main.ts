@@ -259,7 +259,7 @@ function paint(){
     text(hint,"");
   }else{
     text(title,"Key restored.");
-    text(detail,"The prize flap brought it home.");
+    text(detail,"Your new switch brought it home.");
     text(ticker,"Cabinet saved");text(hint,"");
   }
 }
