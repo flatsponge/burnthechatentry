@@ -15,6 +15,7 @@ import { Model, TAU, type Point } from "../scene/model.js";
 import { ink, print, shade } from "../crane/art.js";
 import { BED, COIN, FLAP, SLOT, TARGET, type CatchMachine, type Pose, type Vec } from "./machine.js";
 import type { Part, PartKey } from "./program.js";
+import { createFeedback } from "./feedback.js";
 
 const C = {
   ink: "#1C2535", black: "#151D29", mint: "#6BD9CD", mintDark: "#354F67", pool: "#23414F",
@@ -245,7 +246,7 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
   for(const x of [-.237,-.079,.079,.237])keyModel.cylinder([x,-.097,.05],.022,.123,C.bronze,.023,12);
   const key=keyModel.mesh("The physical Grab switch",scene);
   const stamp=ink(scene,"Grab legend",[0,.211,0],.74,.423,(ctx,w,h)=>{
-    print(ctx,"GRAB",w*.5,h*.52,h*.54,C.ink,w*.89,mono);
+    print(ctx,"GRAB",w*.5,h*.52,h*.67,C.ink,w*.92,mono);
   },tilt,230);stamp.parent=key;
   const cavity=ink(scene,"Empty socket stencil",[SLOT.x,1.620,SLOT.z],.97,.588,(ctx,w,h)=>{
     ctx.strokeStyle="#F69478";ctx.lineWidth=h*.023;ctx.setLineDash([h*.078,h*.045]);
@@ -276,23 +277,8 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
     const shard=new Model();shard.ball([0,0,0],[.040,.049,.040],"#FFE3A0",6);
     const mesh=shard.mesh("Key impact "+i,scene);mesh.material?.dispose();mesh.material=flare;mesh.setEnabled(false);sparks.push(mesh);
   }
-  const screenLabels: Partial<Record<Part,Mesh>>={};
-  let bindings=new Map<Part,PartKey>();
-  function syncWires(next: readonly PartKey[]){
-    bindings=new Map(next.map(n=>[n.partId,n]));
-    for(const id of ["CoinSlot","PrizeFlap"] as const){
-      const p=anchors[id],b=bindings.get(id);
-      const old=screenLabels[id];
-      if(old){old.dispose(false,true);delete screenLabels[id];}
-      const object=id==="CoinSlot"?"COIN SLOT":"PRIZE FLAP";
-      const role=b?b.binding.toUpperCase():object;
-      screenLabels[id]=ink(scene,id+" plaque",[p.x,1.293,-3.09],1.43,.197,(ctx,w,h)=>{
-        print(ctx,b?object:role,w*.5,h*(b ? .25 : .51),h*(b ? .335 : .66),C.ink,w*.93,mono);
-        if(b) print(ctx,role,w*.5,h*.76,h*.48,"#166357",w*.92,mono);
-      },0,250);
-    }
-  }
-  syncWires([]);
+  let bindings=new Set<Part>();
+  const feedback=createFeedback(scene,game);
   function fit(){
     engine.resize();
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
@@ -323,13 +309,15 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
     const fraction=Math.max(0,Math.min(1,1-(clickAt.until-now)/240));
     const press= Math.sin(Math.PI*fraction)*(1-.28*fraction);
     const pushed=clickAt.until>now;
-    const motion=animated||startup||pushed;
+    const motion=animated||startup||pushed||feedback.isMoving(now);
     if(!dirty&&!motion&&!motionLast)return;
     motionLast=motion;dirty=false;
     move(game.crane());
     coin.position.y=COIN.y-(clickAt.part==="CoinSlot"?press*.124:0);
     flap.rotation.x=clickAt.part==="PrizeFlap"?press*.49:0;
-    placeKey(key,game.keyPose());
+    const k=game.keyPose();
+    placeKey(key,k);
+    feedback.paint(now,k);
     const lost=game.keyState!=="seated"&&game.keyState!=="restored";
     const aiming=game.canWire && lost;
     key.isPickable=true;
@@ -393,11 +381,14 @@ export function buildScene(canvas:HTMLCanvasElement,game:CatchMachine){
       key:project({...game.keyPose(),y:game.keyPose().y+.188}),
       target:project({...TARGET,y:BED}),
       coin:project({...COIN,y:COIN.y+.25,z:COIN.z-.08}),
-      flap:project({...FLAP,y:FLAP.y+.077,z:FLAP.z-.10})
+      flap:project({...FLAP,y:FLAP.y+.077,z:FLAP.z-.10}),
+      coinRole:project(feedback.screen.CoinSlot), flapRole:project(feedback.screen.PrizeFlap)
     };
   }
-  function wires(keys:readonly PartKey[]){syncWires(keys);invalidate();}
+  function wires(keys:readonly PartKey[]){
+    bindings=new Set(keys.map(k=>k.partId)); feedback.show(keys);invalidate();
+  }
   function dispose() { resize.disconnect();layoutDirty.disconnect();window.removeEventListener("resize",invalidate);scene.dispose();engine.dispose(); }
-  return {draw,engine,aim,pick,points,invalidate,wires,dispose,tap};
+  return {draw,engine,aim,pick,points,invalidate,wires,dispose,tap,feedback:feedback.action};
 }
 export type Station=ReturnType<typeof buildScene>;

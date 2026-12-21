@@ -1,4 +1,28 @@
-# One Button · OpenUI for Babylon.js
+# Catch Your Controls
+
+**Play the Wildcard game on this branch.** A claw machine drops its own Grab key.
+Rewire the original parts: the coin slot can brake the rail, and the same prize
+flap can either advance it one notch or lower the claw to recover the key.
+
+Run from the root of this checkout (Node.js 22.12+):
+
+```sh
+npm ci
+npm exec vite -- --config vite.catch.config.ts
+```
+
+Open **/catch.html** on the address Vite shows. No account is needed for the
+clearly labeled offline OpenUI examples. For model-generated wiring, use your
+own OpenRouter key in the game's settings. Use **Offline: Pedal**, then
+**Offline: Recover** to see how remapping the same flap changes what it does.
+
+[Controls, standalone static build, and verification](docs/CATCH-YOUR-CONTROLS.md).
+The original One Button Renderer stays separate and runs with the instructions
+below.
+
+---
+
+## One Button · OpenUI for Babylon.js
 
 Turn an OpenUI response into **working 3D controls**. On the same crane cabinet a single moving-target button can become a row of toy selectors. One official OpenUI Lang runtime owns the state and tools. Babylon.js picks the actual keys. Change the action under a label and the behavior changes. Remove the key and there is nothing to click.
 

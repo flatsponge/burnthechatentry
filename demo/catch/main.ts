@@ -76,7 +76,7 @@ soundButton.addEventListener("click",async()=>{
     playSound("release");
   }catch{tell("Sound isn’t available in this browser.","error");}
 },listener);
-game.onSignal=(signal)=>{playSound(signal);station?.invalidate();};
+game.onSignal=(signal)=>{playSound(signal);station?.feedback(signal);station?.invalidate();};
 
 const message=new OpenUIMessage({library:partLibrary,tools:game.tools,authorizeTool:game.authorize});
 function reconcile(){
@@ -131,9 +131,9 @@ function local(sample:string,summary:string){
     canvas.focus({preventScroll:true});
   }
 }
-brakeSample.addEventListener("click",()=>local(OFFLINE_BRAKE,"Offline wiring: coin slot grabs, flap brakes."),listener);
-rescueSample.addEventListener("click",()=>local(OFFLINE_RECOVERY,"Offline wiring: coin slot brakes, flap grabs."),listener);
-pedalSample.addEventListener("click",()=>local(OFFLINE_PEDAL,"Offline wiring: coin slot brakes, flap steps the claw."),listener);
+brakeSample.addEventListener("click",()=>local(OFFLINE_BRAKE,"Offline: coin slot grabs, flap brakes."),listener);
+rescueSample.addEventListener("click",()=>local(OFFLINE_RECOVERY,"Offline: coin slot brakes, flap grabs."),listener);
+pedalSample.addEventListener("click",()=>local(OFFLINE_PEDAL,"Offline: coin slot brakes, flap steps."),listener);
 clear.addEventListener("click",()=>{
   if(!game.canWire||pending)return;
   provider.cancel();withoutWires();tell("Wires removed. Both parts are inert.");paint();
@@ -243,9 +243,9 @@ function paint(){
     start.hidden=true;return;
   }
   if(phase==="ready"){
-    text(title,"Catch the broken switch.");
-    text(detail,"The machine is about to lose its only Grab key.");
-    text(ticker,"Ready");text(hint,"Click Grab or press Start.");
+    text(title,"Catch the Grab key.");
+    text(detail,"When the switch falls, wire the cabinet to get it back.");
+    text(ticker,"Ready");text(hint,"Click Grab on the cabinet, or press Start.");
   }else if(phase==="loss"){
     text(ticker,keyState==="seated"?"Powering on":"Grab fell into the bin");
     text(hint,"");
@@ -259,8 +259,8 @@ function paint(){
     text(hint,"");
   }else{
     text(title,"Key restored.");
-    text(detail,"Same cabinet. Your controls.");
-    text(ticker,"Cabinet saved");text(hint,"Nothing else was replaced.");
+    text(detail,"The prize flap brought it home.");
+    text(ticker,"Cabinet saved");text(hint,"");
   }
 }
 
