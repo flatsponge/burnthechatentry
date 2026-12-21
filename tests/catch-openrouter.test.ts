@@ -5,7 +5,7 @@ import {
 } from "../demo/catch/openrouter.js";
 
 const key = "sk-or-notARealKey012345";
-const good: AskOptions = { key, model: FREE_MODEL, instruction: "Make Capy grab the key", system: "Only OpenUI, please." };
+const good: AskOptions = { key, model: FREE_MODEL, instruction: "Make the coin slot control Grab", system: "Only OpenUI, please." };
 const encode = new TextEncoder();
 const packet = (contents: string, model = "qwen/test:free") => ({
   model, choices: [{ index: 0, delta: { content: contents }, finish_reason: null }],
@@ -32,7 +32,7 @@ function response(text: string, { step = 5, forever = false } = {}) {
 }
 
 test("OpenRouter request is free-only, key confined to the Bearer header, and split UTF-8 SSE stays exact", async () => {
-  const source = 'root = Card([a])\na = PrizeKey("Capy", "Lève", @Run(m))\nm = Mutation("grab", {})';
+  const source = 'root = Card([a])\na = PartKey("CoinSlot", "Lève", @Run(m))\nm = Mutation("grab", {})';
   const progress: number[] = [];
   const result = await askOpenRouter({
     ...good,
